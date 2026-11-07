@@ -32,6 +32,7 @@ export default function FeatureFeedAccess() {
   }, [attempt]);
   return <TooltipProvider delayDuration={150}><section className="space-y-4 min-w-0">
     <h2 className="text-xl font-semibold">Feature Feeds</h2>
+    <p className="text-xs text-muted-foreground">5.00 CR per topic-hour across all eligible paid tiers. Hub and API reconnects share unexpired access; no per-packet charge or automatic renewal.</p>
     {loading ? <div className="grid gap-3 lg:grid-cols-2">{[0,1,2].map(i=><Skeleton key={i} className="h-72" />)}</div> : error ? <div role="alert" className="space-y-2"><p className="text-destructive text-sm">{error}</p><Button variant="outline" onClick={()=>setAttempt(a=>a+1)}>Retry</Button></div> : !feeds.length ? <p className="text-sm text-muted-foreground">No active feeds.</p> : <div className="grid gap-3 lg:grid-cols-2">{feeds.map(feed=><FeatureFeedCard key={feed.id} feed={feed}/>)}</div>}
   </section></TooltipProvider>;
 }
