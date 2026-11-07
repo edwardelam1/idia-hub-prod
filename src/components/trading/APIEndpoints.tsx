@@ -11,7 +11,8 @@ import { MarketplaceConsumptionGuide } from "./MarketplaceConsumptionGuide";
 
 const api = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/protocol-api/v1/auth/provision-status`;
 const examples = {
-  curl: `curl "${api}" \\n  -H "x-api-key: $IDIA_API_KEY"`,
+  curl: `curl "${api}" \\
+  -H "x-api-key: $IDIA_API_KEY"`,
   python: `import os, requests
 
 r = requests.get(
