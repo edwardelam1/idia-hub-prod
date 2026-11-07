@@ -1,5 +1,9 @@
 # Roadmap
 
+## Equal-resource Marketplace pricing
+- [ ] Flatten eligible feature-feed sessions to 5 CR per topic-hour and run database regression assertions.
+- [ ] Replace legacy endpoint tier multipliers with real API/MCP consumption documentation; preserve existing access and organization provisioning.
+
 ## Feature feeds
 - [x] Activate durable, privacy-safe live feed publishing and in-app viewing.
 - [x] Add authenticated, resumable developer streaming and latest-packet endpoints.
