@@ -29,7 +29,7 @@ const H = (extra = "") =>
 const ROUTES: Route[] = [
   {
     method: "POST", path: "/v1/features/sessions?topic={topic}", title: "Start or reuse an hourly feature-feed session", keyType: "Any active IDIA API key",
-    notes: ["Analyst 5 CR, Professional 15 CR, Enterprise / pure_alpha 50 CR per topic per hour. Requires an active subscription; charges are atomic and reconnects reuse the same unexpired session. No automatic renewal.", "Topics: vault_health_sync (consented aggregate availability), vault_financial_ledger (your settled ledger), vault_identity_stream (your receipt / confirmed mint counts).", "Sandbox returns no production packets, creates no session, and deducts zero credits."],
+    notes: ["5.00 CR per topic-hour for Analyst, Professional and Enterprise (including legacy pure_alpha). Requires an active eligible subscription. Charges are atomic; Hub and API reconnects reuse the same unexpired session without another charge. No automatic renewal or per-packet fee. Existing sessions retain their recorded charge.", "Topics: vault_health_sync (consented aggregate availability), vault_financial_ledger (your settled ledger), vault_identity_stream (your receipt / confirmed mint counts).", "Sandbox returns no production packets, creates no session, and deducts zero credits."],
     response: `{ "status": "active", "session_id": uuid, "topic": string, "expires_at": ISO-8601, "credits_charged": number, "reused": boolean, "currency": "CRD", "billing_unit": "topic_hour", "auto_renew": false }`,
     errors: "400 invalid_topic · 401 invalid_api_key · 402 insufficient_funds · 403 tier_required",
     curl: `curl -X POST "${BASE}/v1/features/sessions?topic=vault_health_sync" \\\n${H()}`,

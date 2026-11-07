@@ -20,6 +20,7 @@ import { getBridgeUrl, setBridgeUrl, pingBridge } from "@/lib/mcpBridgeSocket";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { MarketplaceConsumptionGuide } from "./MarketplaceConsumptionGuide";
 
 // Small helper: wraps any child in a keyboard-focusable span so Radix's
 // asChild Slot has something with a forwardable ref (shadcn Badge/Button
@@ -156,6 +157,7 @@ export const MCPConfigurator = () => {
   return (
     <TooltipProvider delayDuration={150}>
     <div className="space-y-6 min-w-0">
+      <MarketplaceConsumptionGuide />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
