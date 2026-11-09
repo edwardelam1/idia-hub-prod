@@ -57,7 +57,7 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
   const requestedTile = searchParams.get("panel");
   const [expandedBundleIds, setExpandedBundleIds] = useState<Set<string>>(() => new Set());
 
-  // Vulture and Identity Verification are provisioned per organization by C-suite.
+  // Vulture and Trust Utility are provisioned per organization by C-suite.
   const { data: serviceAccess } = useServiceAccess();
   const canSeeVulture = serviceAccess?.vulture.visible === true;
   const canSeeUtility = serviceAccess?.utility.visible === true;
