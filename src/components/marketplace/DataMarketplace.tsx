@@ -3,7 +3,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMarketplaceBundles } from "@/hooks/useMarketplaceBundles";
-import { Loader2, Bot, Terminal, Boxes, Bird, ScanFace, ChevronsDown, ChevronsUp, ChartNoAxesCombined } from "lucide-react";
+import {
+  Loader2,
+  Bot,
+  Terminal,
+  Boxes,
+  Bird,
+  ScanFace,
+  ChevronsDown,
+  ChevronsUp,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import { useServiceAccess } from "@/hooks/useServiceAccess";
 import MarketplaceHeader from "./MarketplaceHeader";
 import MarketplaceFilters from "./MarketplaceFilters";
@@ -243,7 +253,7 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
     { id: "sql", title: "SQL Terminal", short: "SQL", icon: Terminal, show: true },
     { id: "bundles", title: "AI Bundles", short: "Bundles", icon: Boxes, show: true },
     { id: "vulture", title: "The Vulture", short: "Vulture", icon: Bird, show: canSeeVulture },
-    { id: "utilities", title: "Identity Verification", short: "Identity", icon: ScanFace, show: canSeeUtility },
+    { id: "utilities", title: "Trust Utility", short: "Utility", icon: ScanFace, show: canSeeUtility },
     { id: "trading", title: "Trading Desk API", short: "Trading", icon: ChartNoAxesCombined, show: true },
   ];
   const visibleTiles = tiles.filter((t) => t.show);
@@ -251,7 +261,12 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
   return (
     <div className={`space-y-2 sm:space-y-3 ${containerPadding} bg-gray-50 min-h-screen`}>
       <div className="flex items-center justify-between gap-2">
-        <MarketplaceHeader userCredits={currentLedgerBalance} isMobile={isMobile} isTablet={isTablet} userRole={userRole} />
+        <MarketplaceHeader
+          userCredits={currentLedgerBalance}
+          isMobile={isMobile}
+          isTablet={isTablet}
+          userRole={userRole}
+        />
         <ShoppingCartComponent
           cartItems={cartItems}
           onUpdateCart={handleUpdateCart}
@@ -285,7 +300,9 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
               }`}
             >
               <div className="flex flex-col items-center gap-0.5 lg:mb-1 lg:flex-row lg:gap-2">
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-primary-foreground lg:text-primary" : "text-muted-foreground"}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${active ? "text-primary-foreground lg:text-primary" : "text-muted-foreground"}`}
+                />
                 <span
                   className={`min-w-0 truncate text-[10px] font-semibold leading-tight sm:text-xs lg:whitespace-normal lg:text-sm ${
                     active ? "lg:text-primary" : "lg:text-foreground"
@@ -380,7 +397,6 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:gap-3 lg:grid-cols-2">
-
                 {filteredBundles.map((bundle) => (
                   <BundleCard
                     key={bundle.id}
