@@ -37,7 +37,7 @@ interface UtilitiesIngestionPanelProps {
   businessName: string | null;
 }
 
-const DEFAULT_KEY_NAME = "Identity Verification Key";
+const DEFAULT_KEY_NAME = "Trust Infrastructure Utility";
 
 const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanelProps) => {
   const { user } = useAuth();
@@ -61,8 +61,6 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
   // Integration specs start expanded on wide screens and collapsed on phones.
   const [specsOpen, setSpecsOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= 768);
 
-  
-
   const gatewayStatus = useMemo(() => {
     if (isLoadingKeys) return { label: "Checking…", tone: "muted" as const };
     const active = keys.filter((k) => k.status === "active");
@@ -72,7 +70,13 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
     const last = Math.max(...stamps);
     const mins = Math.floor((Date.now() - last) / 60000);
     const ago =
-      mins < 1 ? "just now" : mins < 60 ? `${mins}m ago` : mins < 1440 ? `${Math.floor(mins / 60)}h ago` : `${Math.floor(mins / 1440)}d ago`;
+      mins < 1
+        ? "just now"
+        : mins < 60
+          ? `${mins}m ago`
+          : mins < 1440
+            ? `${Math.floor(mins / 60)}h ago`
+            : `${Math.floor(mins / 1440)}d ago`;
     return { label: `API Active · last call ${ago}`, tone: "live" as const };
   }, [isLoadingKeys, keys]);
 
@@ -113,7 +117,6 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
     [ingestionEndpoint, apiKey, gatewayKey, payloadSample],
   );
 
-
   const fetchBalance = useCallback(async () => {
     if (!user?.user_id) return;
     console.log(`[FETCH_VERIFICATION_BALANCE_START] Retrieving unpaid verification events for ${user.user_id}`);
@@ -139,7 +142,9 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
       setEventCount(rows.length);
       console.log(`[FETCH_VERIFICATION_BALANCE_SUCCESS] Found ${rows.length} events totaling ${total} credits.`);
     } catch (err) {
-      console.error(`[FETCH_VERIFICATION_BALANCE_FAULT] Caught exception: ${err instanceof Error ? err.stack : String(err)}`);
+      console.error(
+        `[FETCH_VERIFICATION_BALANCE_FAULT] Caught exception: ${err instanceof Error ? err.stack : String(err)}`,
+      );
     } finally {
       setIsLoading(false);
       console.log(`[FETCH_VERIFICATION_BALANCE_END] Process terminated.`);
@@ -184,7 +189,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         void recordActivity({
           source: "marketplace",
           action: "IDENTITY_VERIFICATION_SETTLEMENT",
-          title: `Identity verification balance settled — ${charged.toFixed(2)} CR`,
+          title: `Trust verification balance settled — ${charged.toFixed(2)} CR`,
           input: { events_settled: data?.events_settled ?? 0 },
           result: { reference_id: referenceId, amount_charged: charged },
           recordsConsumed: Number(data?.events_settled ?? 0),
@@ -265,11 +270,14 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
   };
 
   const handleGenerateKey = async () => {
-    console.log(`[API_KEY_GEN_START] Initiating identity verification API key generation.`);
+    console.log(`[API_KEY_GEN_START] Initiating trust verification API key generation.`);
     setIsGenerating(true);
     try {
       console.log(`[API_KEY_GEN_FETCH_START] Requesting new key from edge function.`);
-      const { data, error } = await invokeWithSession("issue-extractor-key", { action: "create", name: keyName.trim() || DEFAULT_KEY_NAME });
+      const { data, error } = await invokeWithSession("issue-extractor-key", {
+        action: "create",
+        name: keyName.trim() || DEFAULT_KEY_NAME,
+      });
       console.log(`[API_KEY_GEN_FETCH_END] Issuer responded.`);
       if (error) {
         console.error(`[API_KEY_GEN_QUERY_ERROR] ${error.message}`);
@@ -336,7 +344,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-foreground sm:text-lg">Identity Verification Utility</h2>
           <p className="text-[11px] text-muted-foreground sm:text-sm">
-            Identity resolution and consent verification: credentials, endpoints and staged verification balances.
+            Trust resolution and consent verification: credentials, endpoints and staged verification balances.
           </p>
         </div>
         <Badge
@@ -363,7 +371,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
               {isLoading ? "..." : unpaidBalance.toFixed(2)} Credits
             </div>
             <p className="text-[10px] text-muted-foreground sm:text-xs">
-              Across {eventCount} verified identity records
+              Across {eventCount} verified trust records
               <span className="hidden sm:inline"> · un-settled Synapse Credits from staged verification events</span>
             </p>
             {rate != null && (
@@ -391,7 +399,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
             Verification API Integration
           </CardTitle>
           <CardDescription className="text-[11px] sm:text-sm">
-            Use these credentials and endpoints to submit identity verification batches.
+            Use these credentials and endpoints to submit trust verification batches.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 p-3 pt-0 sm:space-y-6 sm:p-6 sm:pt-0">
@@ -406,7 +414,9 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
                 className="h-9 min-w-0 flex-1 text-sm sm:h-10"
               />
               <Button onClick={handleGenerateKey} disabled={isGenerating} className="h-9 shrink-0 px-3 sm:h-10">
-                {isGenerating ? "Provisioning..." : (
+                {isGenerating ? (
+                  "Provisioning..."
+                ) : (
                   <>
                     <span className="sm:hidden">Generate</span>
                     <span className="hidden sm:inline">Generate New Key</span>
@@ -429,7 +439,10 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <span className="truncate text-xs font-medium text-foreground sm:text-sm">{k.name}</span>
-                        <Badge variant={k.status === "active" ? "outline" : "secondary"} className="shrink-0 px-1.5 text-[10px]">
+                        <Badge
+                          variant={k.status === "active" ? "outline" : "secondary"}
+                          className="shrink-0 px-1.5 text-[10px]"
+                        >
                           {k.status}
                         </Badge>
                       </div>
@@ -482,36 +495,35 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="space-y-3 sm:space-y-6">
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground sm:text-sm">2. Ingestion Endpoint</h3>
-            <CodeBlock value={`POST ${ingestionEndpoint}`} label="Endpoint URL" />
-          </section>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground sm:text-sm">2. Ingestion Endpoint</h3>
+                <CodeBlock value={`POST ${ingestionEndpoint}`} label="Endpoint URL" />
+              </section>
 
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground sm:text-sm">3. Required Headers</h3>
-            <CodeBlock value={headersSample} label="Headers" />
-            <p className="text-[11px] text-muted-foreground">
-              The Authorization bearer carries the public gateway key so the request can route through the API
-              gateway. Your private verification key travels in its own x-api-key header, and your identity is resolved
-              from its cryptographic hash — never send identifying values in the body.
-            </p>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground sm:text-sm">3. Required Headers</h3>
+                <CodeBlock value={headersSample} label="Headers" />
+                <p className="text-[11px] text-muted-foreground">
+                  The Authorization bearer carries the public gateway key so the request can route through the API
+                  gateway. Your private verification key travels in its own x-api-key header, and your identity is
+                  resolved from its cryptographic hash — never send identifying values in the body.
+                </p>
+              </section>
 
-          </section>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground sm:text-sm">4. JSON Payload Schema</h3>
+                <CodeBlock value={payloadSample} label="JSON payload" />
+              </section>
 
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground sm:text-sm">4. JSON Payload Schema</h3>
-            <CodeBlock value={payloadSample} label="JSON payload" />
-          </section>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground sm:text-sm">5. Ready-to-run Example</h3>
+                <CodeBlock value={curlSample} label="curl example" />
+              </section>
 
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground sm:text-sm">5. Ready-to-run Example</h3>
-            <CodeBlock value={curlSample} label="curl example" />
-          </section>
-
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground sm:text-sm">6. Response &amp; Errors</h3>
-            <CodeBlock
-              value={`200 OK
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-foreground sm:text-sm">6. Response &amp; Errors</h3>
+                <CodeBlock
+                  value={`200 OK
 {
   "status": "success",
   "records_processed": 120,
@@ -519,24 +531,26 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
   "rate_cr": 2.50,
   "credits_staged": 35.00
 }`}
-              label="Success response"
-            />
-            <ul className="space-y-1 text-xs text-muted-foreground">
-              <li>
-                <span className="font-mono text-foreground">401</span> — missing, unknown or revoked verification key.
-              </li>
-              <li>
-                <span className="font-mono text-foreground">403</span> — the utility is not provisioned for your organization, or extractor_id in
-                the body does not match the key owner.
-              </li>
-              <li>
-                <span className="font-mono text-foreground">400</span> — empty or malformed records array (maximum 1,000 per batch).
-              </li>
-              <li>
-                <span className="font-mono text-foreground">500</span> — clearinghouse fault; retry the batch.
-              </li>
-            </ul>
-          </section>
+                  label="Success response"
+                />
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  <li>
+                    <span className="font-mono text-foreground">401</span> — missing, unknown or revoked verification
+                    key.
+                  </li>
+                  <li>
+                    <span className="font-mono text-foreground">403</span> — the utility is not provisioned for your
+                    organization, or extractor_id in the body does not match the key owner.
+                  </li>
+                  <li>
+                    <span className="font-mono text-foreground">400</span> — empty or malformed records array (maximum
+                    1,000 per batch).
+                  </li>
+                  <li>
+                    <span className="font-mono text-foreground">500</span> — clearinghouse fault; retry the batch.
+                  </li>
+                </ul>
+              </section>
             </CollapsibleContent>
           </Collapsible>
         </CardContent>
@@ -561,7 +575,9 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
             <div className="flex min-w-0 flex-col items-center gap-2 sm:flex-row">
               <div className="flex w-full min-w-0 items-center justify-center gap-2 rounded-md border bg-muted/30 px-3 py-2 sm:flex-1 sm:justify-start">
                 <Key className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 break-all text-center font-mono text-xs text-foreground sm:text-left">{apiKey}</span>
+                <span className="min-w-0 break-all text-center font-mono text-xs text-foreground sm:text-left">
+                  {apiKey}
+                </span>
               </div>
               <Button
                 variant="ghost"
@@ -586,9 +602,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         <DialogContent className="left-4 right-4 w-auto max-w-none translate-x-0 sm:left-1/2 sm:right-auto sm:w-full sm:max-w-md sm:-translate-x-1/2">
           <DialogHeader>
             <DialogTitle>Settle Verification Balance</DialogTitle>
-            <DialogDescription>
-              Pay the outstanding verification balance with your Synapse Credits.
-            </DialogDescription>
+            <DialogDescription>Pay the outstanding verification balance with your Synapse Credits.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
             <div className="flex items-center justify-between gap-3">

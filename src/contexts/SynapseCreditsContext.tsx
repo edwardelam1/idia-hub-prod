@@ -72,7 +72,7 @@ export const SynapseCreditsProvider = ({ children }: { children: React.ReactNode
     const activeId = authUser?.id || (user as any)?.user_id;
 
     if (!activeId) {
-      console.warn("[STATUS: Synapse.Engine] Identity Resolution Pending.");
+      console.warn("[STATUS: Synapse.Engine] Trust Resolution Pending.");
       setIsLoading(false);
       return;
     }
@@ -121,8 +121,7 @@ export const SynapseCreditsProvider = ({ children }: { children: React.ReactNode
       const idiaToken = hasVault && vault?.idia_token_balance != null ? Number(vault.idia_token_balance) : null;
       const computationalGas = Number(gasBalance ?? 0);
       // USDC = on-chain truth, read live from Base contract via useWalletBalance.
-      const usdcOnChain =
-        onChainBalance?.usdc_balance == null ? null : Number(onChainBalance.usdc_balance);
+      const usdcOnChain = onChainBalance?.usdc_balance == null ? null : Number(onChainBalance.usdc_balance);
 
       const newState: ProtocolState = {
         hub_operating_cash: fiatOperating,
