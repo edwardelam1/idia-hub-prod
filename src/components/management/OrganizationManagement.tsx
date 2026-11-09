@@ -455,8 +455,7 @@ const ClientOrganizations = () => {
   };
 
   const serviceFormDirty =
-    !!selectedBusiness &&
-    JSON.stringify(serviceForm) !== JSON.stringify(toServiceForm(selectedBusiness));
+    !!selectedBusiness && JSON.stringify(serviceForm) !== JSON.stringify(toServiceForm(selectedBusiness));
 
   const handleSaveServices = async () => {
     console.log("[ClientOrganizations] >>> START: handleSaveServices()");
@@ -584,11 +583,7 @@ const ClientOrganizations = () => {
 
         let duplicateByTax: any[] | null = null;
         if (parsedData.taxId) {
-          const { data } = await supabase
-            .from("businesses")
-            .select("id")
-            .eq("tax_id", parsedData.taxId)
-            .limit(1);
+          const { data } = await supabase.from("businesses").select("id").eq("tax_id", parsedData.taxId).limit(1);
           duplicateByTax = data;
         }
 
@@ -734,7 +729,9 @@ const ClientOrganizations = () => {
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-slate-700">Tax ID Type</Label>
                   <Select value={formData.taxIdType} onValueChange={(v) => setFormData({ ...formData, taxIdType: v })}>
-                    <SelectTrigger className="text-sm"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="EIN">EIN</SelectItem>
                       <SelectItem value="SSN">SSN (sole prop.)</SelectItem>
@@ -748,7 +745,9 @@ const ClientOrganizations = () => {
                   </Label>
                   <Input
                     value={formData.taxId}
-                    onChange={(e) => setFormData({ ...formData, taxId: e.target.value.replace(/[^\d-]/g, "").slice(0, 11) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, taxId: e.target.value.replace(/[^\d-]/g, "").slice(0, 11) })
+                    }
                     className="text-sm font-mono"
                     inputMode="numeric"
                     placeholder={formData.taxIdType === "EIN" ? "XX-XXXXXXX" : "XXX-XX-XXXX"}
@@ -760,8 +759,13 @@ const ClientOrganizations = () => {
                   <Label className="text-xs font-medium text-slate-700">
                     IRS Tax Classification <span className="text-red-500">*</span>
                   </Label>
-                  <Select value={formData.irsClassification} onValueChange={(v) => setFormData({ ...formData, irsClassification: v })}>
-                    <SelectTrigger className="text-sm"><SelectValue placeholder="Select classification..." /></SelectTrigger>
+                  <Select
+                    value={formData.irsClassification}
+                    onValueChange={(v) => setFormData({ ...formData, irsClassification: v })}
+                  >
+                    <SelectTrigger className="text-sm">
+                      <SelectValue placeholder="Select classification..." />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="c_corp">C Corporation</SelectItem>
                       <SelectItem value="s_corp">S Corporation</SelectItem>
@@ -780,7 +784,15 @@ const ClientOrganizations = () => {
                   <Label className="text-xs font-medium text-slate-700">State of Formation</Label>
                   <Input
                     value={formData.stateOfFormation}
-                    onChange={(e) => setFormData({ ...formData, stateOfFormation: e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        stateOfFormation: e.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z]/g, "")
+                          .slice(0, 2),
+                      })
+                    }
                     className="text-sm uppercase"
                     placeholder="DE"
                     maxLength={2}
@@ -1593,16 +1605,14 @@ const ClientOrganizations = () => {
                       <h3 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                         Service Provisioning
                       </h3>
-                      {!canProvisionServices && (
-                        <span className="text-[10px] text-muted-foreground">C-suite only</span>
-                      )}
+                      {!canProvisionServices && <span className="text-[10px] text-muted-foreground">C-suite only</span>}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {(
                         [
                           {
                             key: "utility",
-                            label: "Identity Verification Utility",
+                            label: "Trust Infrastucture Utility",
                             unit: "CR per verified record",
                             icon: ScanFace,
                           },
