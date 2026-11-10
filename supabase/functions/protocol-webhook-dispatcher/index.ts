@@ -1,7 +1,7 @@
 // Edge function: protocol-webhook-dispatcher
 // Runs hourly (after the hourly Base anchor run). It:
 //   1. retries pending webhook deliveries that are due,
-//   2. emits receipt.anchored_l2 for Identity Verification receipts whose ACA hash is anchored,
+//   2. emits receipt.anchored_l2 for Trust Infrastructure receipts whose ACA hash is anchored,
 //   3. emits telemetry.spatial_event for Vulture batches anchored on Base.
 // Event keys make every emission idempotent, so re-runs never resend a delivered event.
 import { createClient } from "npm:@supabase/supabase-js@2";

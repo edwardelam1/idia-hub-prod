@@ -25,7 +25,7 @@ const toVisibility = (raw: any): ServiceVisibility => ({
 });
 
 /**
- * Which metered services (Identity Verification Utility, The Vulture) the signed-in user may see,
+ * Which metered services (Trust Infrastructure Utility, The Vulture) the signed-in user may see,
  * and at which organization rate. C-suite / super admins always see both; everyone else needs a
  * business where C-suite switched the service on.
  */

@@ -3125,6 +3125,24 @@ export type Database = {
         }
         Relationships: []
       }
+      duna_member_count_cache: {
+        Row: {
+          checked_at: string
+          id: boolean
+          member_count: number
+        }
+        Insert: {
+          checked_at?: string
+          id?: boolean
+          member_count: number
+        }
+        Update: {
+          checked_at?: string
+          id?: boolean
+          member_count?: number
+        }
+        Relationships: []
+      }
       economic_impact_metrics: {
         Row: {
           business_id: string | null
@@ -13473,6 +13491,13 @@ export type Database = {
           p_user_id: string
         }
         Returns: number
+      }
+      duna_membership_candidates: {
+        Args: never
+        Returns: {
+          user_id: string
+          wallet_address: string
+        }[]
       }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }

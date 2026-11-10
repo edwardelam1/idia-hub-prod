@@ -1,4 +1,4 @@
-// Identity Verification Utility intake.
+// Trust Infrastructure Utility intake.
 // An API key holder posts a batch of identity records; each identifier is resolved to an
 // opaque citizen platform_guid through the external Identity Vault and the raw identifier
 // is dropped immediately. Every match is staged as a pending-consent charge at the
@@ -66,7 +66,7 @@ async function sha256Hex(value: string): Promise<string> {
 
 export async function handleIdentityVerificationIntake(req: Request, functionName: string): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const tag = "IdentityVerification";
+  const tag = "TrustInfrastructure";
   console.log(`[PHASE_START: ${tag}.Request] via=${functionName}`);
 
   try {
@@ -100,7 +100,7 @@ export async function handleIdentityVerificationIntake(req: Request, functionNam
 
     const access = await resolveServiceAccess(supabase, ownerId, "utility", tag);
     if (!access.allowed) {
-      return json({ error: "The Identity Verification Utility is not provisioned for your organization." }, 403);
+      return json({ error: "The Trust Infrastructure Utility is not provisioned for your organization." }, 403);
     }
 
     console.log(`[PHASE_START: ${tag}.PayloadParse]`);

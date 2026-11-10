@@ -1,5 +1,5 @@
 // Per-organization provisioning for the two metered services:
-//   - "utility": Identity Verification Utility (billed per verified identity record)
+//   - "utility": Trust Infrastructure Utility (billed per verified identity record)
 //   - "vulture": The Vulture (billed per intake batch)
 // C-suite sets the on/off switch and rate per business; the database resolves the caller's
 // organization and rate (resolve_service_access) and writes idempotent charges

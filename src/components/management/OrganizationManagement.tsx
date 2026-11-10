@@ -1612,7 +1612,7 @@ const ClientOrganizations = () => {
                         [
                           {
                             key: "utility",
-                            label: "Trust Infrastucture Utility",
+                            label: "Trust Infrastructure Utility",
                             unit: "CR per verified record",
                             icon: ScanFace,
                           },

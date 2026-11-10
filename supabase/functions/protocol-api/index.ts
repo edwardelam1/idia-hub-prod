@@ -1,7 +1,7 @@
 // Edge function: protocol-api
 // Public IDIA Protocol API (v1). Routes:
 //   GET  /v1/auth/provision-status
-//   POST /v1/utility/validate               (Identity Verification Utility, atomic charge, Idempotency-Key)
+//   POST /v1/utility/validate               (Trust Infrastructure Utility, atomic charge, Idempotency-Key)
 //   GET  /v1/utility/receipts                (cursor-paginated history: limit, starting_after, ending_before, since, until, status)
 //   GET  /v1/utility/receipts/{receipt_id}
 //   POST /v1/vulture/ingest                 (forwards to mesh-telemetry-intake — same sanitize/ledger path)
@@ -11,7 +11,7 @@
 // Every response carries X-RateLimit-* headers (fixed 60 s window per key); over-limit → 429.
 // X-IDIA-Environment: sandbox validates exactly like production but charges nothing and stores nothing.
 // Auth: IDIA key in `x-api-key` (or `Authorization: Bearer <idia key>`). Utility routes take
-// Identity Verification keys; Vulture routes take mesh node keys. All data is live — no samples.
+// Trust Infrastructure keys; Vulture routes take mesh node keys. All data is live — no samples.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4, usageCost } from "../_shared/service-provisioning.ts";
 import { merkleProof } from "../_shared/vulture-cjis.ts";
@@ -116,7 +116,7 @@ async function provisionStatus(db: Db, key: string, t: string) {
 
 async function utilityValidate(req: Request, db: Db, key: string, t: string) {
   const owner = await ownerFromUtilityKey(db, key, t);
-  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Identity Verification key.", t);
+  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Trust Infrastructure key.", t);
 
   const idem = (req.headers.get("idempotency-key") ?? "").trim();
   if (!idem || idem.length > 128) return apiError(400, "idempotency_key_required", "Send an Idempotency-Key header (UUID recommended, max 128 chars).", t);
@@ -128,7 +128,7 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
   if (prior && !isSandbox(req)) return json(prior.response, prior.status_code, { "Idempotent-Replayed": "true" });
 
   const access = await resolveServiceAccess(db, owner, "utility", t);
-  if (!access.allowed) return apiError(403, "not_provisioned", "The Identity Verification Utility is not provisioned for your organization.", t);
+  if (!access.allowed) return apiError(403, "not_provisioned", "The Trust Infrastructure Utility is not provisioned for your organization.", t);
 
   console.log(`[PHASE_START: ${t}.PayloadValidate]`);
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
@@ -190,7 +190,7 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
   if (matches.length > 0) {
     const charge = await chargeServiceUsage(db, {
       userId: owner, service: "utility", units: matches.length, reference: `protocol_api:validate:${owner}:${idem}`,
-      description: `Identity Verification API (${matches.length} authorized${campaignId ? `, ${campaignId}` : ""}) [${access.rate} CR]`,
+      description: `Trust Infrastructure API (${matches.length} authorized${campaignId ? `, ${campaignId}` : ""}) [${access.rate} CR]`,
     }, t);
     if (charge.status === "insufficient_credits") {
       const required = usageCost(access.rate, matches.length);
@@ -230,7 +230,7 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
 
 async function utilityReceipt(db: Db, key: string, receiptId: string, t: string) {
   const owner = await ownerFromUtilityKey(db, key, t);
-  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Identity Verification key.", t);
+  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Trust Infrastructure key.", t);
   if (!/^[0-9a-f-]{36}$/i.test(receiptId)) return apiError(400, "invalid_receipt_id", "Receipt id must be a UUID.", t);
   const { data: row, error } = await db.from("lidd_extraction_events")
     .select("id, citizen_guid, aca_hash_key, payment_status, created_at, synapse_credit_cost").eq("id", receiptId).eq("extractor_id", owner).maybeSingle();
@@ -252,7 +252,7 @@ async function utilityReceipt(db: Db, key: string, receiptId: string, t: string)
 
 async function utilityReceiptList(req: Request, db: Db, key: string, t: string) {
   const owner = await ownerFromUtilityKey(db, key, t);
-  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Identity Verification key.", t);
+  if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Trust Infrastructure key.", t);
   const q = new URL(req.url).searchParams;
   const limit = parseLimit(q.get("limit"));
   if (limit === null) return apiError(400, "invalid_limit", `limit must be an integer from 1 to ${RECEIPT_PAGE_MAX}.`, t);
