@@ -10846,7 +10846,7 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
+            foreignKeyName: "trust_extraction_events_citizen_guid_fkey"
             columns: ["citizen_guid"]
             isOneToOne: false
             referencedRelation: "profiles"

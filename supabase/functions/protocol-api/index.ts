@@ -62,7 +62,7 @@ type Db = any;
 async function ownerFromUtilityKey(db: Db, key: string, t: string) {
   console.log(`[PHASE_START: ${t}.UtilityKeyAuth]`);
   const { data, error } = await db.from("api_keys").select("id, user_id").eq("key_hash", await sha256Hex(key))
-    .eq("status", "active").eq("environment", "lidd").maybeSingle();
+    .eq("status", "active").eq("environment", "trust").maybeSingle();
   if (error) throw new Error(`key lookup: ${error.message}`);
   console.log(`[PHASE_END: ${t}.UtilityKeyAuth] found=${!!data}`);
   if (data) await db.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
@@ -204,7 +204,7 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
     deducted = round4(charge.amount ?? 0);
 
     console.log(`[PHASE_START: ${t}.StageReceipts] rows=${matches.length}`);
-    const { data: rows, error } = await db.from("lidd_extraction_events").insert(matches.map((m) => ({
+    const { data: rows, error } = await db.from("trust_extraction_events").insert(matches.map((m) => ({
       extractor_id: owner, citizen_guid: m.guid, synapse_credit_cost: access.rate,
       payment_status: "paid", aca_hash_key: null, extraction_timestamp: new Date().toISOString(),
     }))).select("id, citizen_guid");
@@ -232,7 +232,7 @@ async function utilityReceipt(db: Db, key: string, receiptId: string, t: string)
   const owner = await ownerFromUtilityKey(db, key, t);
   if (!owner) return apiError(401, "invalid_api_key", "Invalid or revoked Trust Infrastructure key.", t);
   if (!/^[0-9a-f-]{36}$/i.test(receiptId)) return apiError(400, "invalid_receipt_id", "Receipt id must be a UUID.", t);
-  const { data: row, error } = await db.from("lidd_extraction_events")
+  const { data: row, error } = await db.from("trust_extraction_events")
     .select("id, citizen_guid, aca_hash_key, payment_status, created_at, synapse_credit_cost").eq("id", receiptId).eq("extractor_id", owner).maybeSingle();
   if (error) throw new Error(`receipt lookup: ${error.message}`);
   if (!row) return apiError(404, "receipt_not_found", "No receipt with this id belongs to your organization.", t);
@@ -268,7 +268,7 @@ async function utilityReceiptList(req: Request, db: Db, key: string, t: string) 
 
   console.log(`[PHASE_START: ${t}.ReceiptList.Query] limit=${limit} dir=${before ? "newer" : "older"}`);
   const newer = !!before;
-  let query = db.from("lidd_extraction_events")
+  let query = db.from("trust_extraction_events")
     .select("id, citizen_guid, aca_hash_key, payment_status, created_at, synapse_credit_cost")
     .eq("extractor_id", owner)
     .order("created_at", { ascending: newer }).order("id", { ascending: newer })

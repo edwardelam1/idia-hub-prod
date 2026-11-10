@@ -122,7 +122,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
     console.log(`[FETCH_VERIFICATION_BALANCE_START] Retrieving unpaid verification events for ${user.user_id}`);
     try {
       const { data, error } = await supabase
-        .from("lidd_extraction_events")
+        .from("trust_extraction_events")
         .select("synapse_credit_cost")
         .eq("extractor_id", user.user_id)
         .in("payment_status", ["consented", "unpaid"])
