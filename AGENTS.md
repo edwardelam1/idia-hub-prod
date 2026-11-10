@@ -1,5 +1,7 @@
 # Architecture decisions
 
+- Trading Desk overview uses existing set-based staging RPCs and explicit owner-filtered API/receipt queries with Realtime invalidation and 30-second refresh; unavailable values stay unknown rather than showing fabricated activity or compliance claims.
+
 - Feature feeds publish durable metric-only packets on source statement changes, with paid per-topic hourly sessions shared by Realtime and resumable Protocol API SSE; financial/receipt packets remain owner-scoped, shared health counts require latest explicit feed consent and cohort suppression, and no CJIS source or raw identifier is queried.
 - Resolve feature-feed prices through the database rate function independently of subscription eligibility; share Marketplace consumption documentation between API and MCP views so legacy illustrative endpoints cannot trigger unrelated paid controller probes.
 
