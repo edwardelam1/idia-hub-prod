@@ -15,7 +15,7 @@ export function TradingOverview() {
   const activity = account.data;
   const total = data?.sources.reduce((sum, source) => sum + Number(source.total_records), 0);
   const categories = new Set(data?.bundles.map((bundle) => bundle.category)).size;
-  const latest = data?.bundles.map((bundle) => bundle.generated_at).filter((date): date is string => Boolean(date)).sort().at(-1);
+  const latest = data?.bundles.map((bundle) => bundle.generated_at).filter((date): date is string => Boolean(date)).sort().slice(-1)[0];
   const sources = [
     ["Biometric", "staged_health_data"], ["Lifestyle", "staged_lifestyle_data"],
     ["Business", "staged_business_data"], ["Vehicle", "staged_ford_data"],
