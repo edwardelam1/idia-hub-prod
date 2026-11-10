@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { 
   Activity, 
   Key, 
-  Boxes, 
   Database, 
   Clock, 
   Shield,
@@ -22,10 +21,9 @@ import { MCPConfigurator } from "./MCPConfigurator";
 import { MCPLiveTelemetry } from "./MCPLiveTelemetry";
 import { SovereignVault } from "@/components/knowledge/SovereignVault";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export const TradingDeskDashboard = () => {
-  const { pipelineHealth, activeBundlesCount, stagedDataCount, isLoading } = useDashboardStats();
+  const { pipelineHealth, stagedDataCount } = useDashboardStats();
   const stripRef = useRef<HTMLDivElement>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const stopAuto = () => setAutoRotate(false);
@@ -55,41 +53,6 @@ export const TradingDeskDashboard = () => {
         </p>
       </div>
 
-
-      {/* Key Metrics Overview */}
-      <div className="grid grid-cols-2 gap-2">
-        <Card className="min-w-0">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-2 pb-1 sm:p-3 sm:pb-1">
-            <CardTitle className="text-xs font-medium sm:text-sm">Staged Data</CardTitle>
-            <Activity className="h-3.5 w-3.5 shrink-0 text-primary" />
-          </CardHeader>
-          <CardContent className="p-2 pt-0 sm:p-3 sm:pt-0">
-            {isLoading ? <Skeleton className="h-6 w-16" /> : (
-              <div className="text-lg font-bold text-foreground sm:text-xl">
-                {stagedDataCount.toLocaleString()}
-              </div>
-            )}
-            <p className="truncate text-[10px] text-muted-foreground sm:text-xs">
-              {pipelineHealth?.unrewarded_staged_data ?? 0} pending rewards
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="min-w-0">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-2 pb-1 sm:p-3 sm:pb-1">
-            <CardTitle className="text-xs font-medium sm:text-sm">Active Bundles</CardTitle>
-            <Boxes className="h-3.5 w-3.5 shrink-0 text-primary" />
-          </CardHeader>
-          <CardContent className="p-2 pt-0 sm:p-3 sm:pt-0">
-            {isLoading ? <Skeleton className="h-6 w-16" /> : (
-              <div className="text-lg font-bold text-foreground sm:text-xl">{activeBundlesCount}</div>
-            )}
-            <p className="truncate text-[10px] text-muted-foreground sm:text-xs">
-              Marketplace listings
-            </p>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Main Tabs Interface — swipeable strip on phones/tablets, full row on desktop */}
       <Tabs defaultValue="overview" className="space-y-3 sm:space-y-6">
