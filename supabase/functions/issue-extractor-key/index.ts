@@ -1,5 +1,5 @@
 // Edge function: issue-extractor-key
-// Mints / lists / revokes commercial franchise API keys used by the LIDD intake gateway.
+// Mints / lists / revokes commercial franchise API keys used by the Trust Infrastructure intake gateway.
 // Only the SHA-256 hash and an 8-char prefix are persisted; the raw key is returned once.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
       .from("api_keys")
       .insert({
         user_id: userId,
-        name: String(body.name ?? (environment === "mesh" ? "Mesh Node Key" : "LIDD Franchise Key")),
+        name: String(body.name ?? (environment === "mesh" ? "Mesh Node Key" : "Trust Infrastructure Key")),
         key_prefix: keyPrefix,
         key_hash: keyHash,
         environment,

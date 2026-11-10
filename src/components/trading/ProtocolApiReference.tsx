@@ -52,7 +52,7 @@ const ROUTES: Route[] = [
     method: "GET",
     path: "/v1/auth/provision-status",
     title: "Provisioning & wallet pre-flight",
-    keyType: "Identity Verification or mesh node key",
+    keyType: "Trust Infrastructure or mesh node key",
     notes: ["Shows which services your C-suite has provisioned, the rate applied, and your live Synapse Credit balance."],
     response: `{
   "status": "success",
@@ -87,8 +87,8 @@ const ROUTES: Route[] = [
   {
     method: "POST",
     path: "/v1/utility/validate",
-    title: "Identity Verification — target validation",
-    keyType: "Identity Verification key",
+    title: "Trust Infrastructure Utility — target validation",
+    keyType: "Trust Infrastructure key",
     notes: [
       "Idempotency-Key header required; a retry with the same key returns the original answer and never double-charges.",
       "Max 1,000 targets per call. Targets: SHA-256, 64 lowercase hex chars, no 0x prefix.",
@@ -117,7 +117,7 @@ const ROUTES: Route[] = [
     method: "GET",
     path: "/v1/utility/receipts",
     title: "Receipt history (cursor-paginated)",
-    keyType: "Identity Verification key",
+    keyType: "Trust Infrastructure key",
     notes: [
       "Newest first, ordered by (timestamp, id) so pages never shift while new receipts are written.",
       "Query: limit (1–100, default 50), starting_after=<next_cursor> for older pages, ending_before=<prev_cursor> for newer pages, since / until (ISO-8601), status (anchored_l2 | ledger_recorded).",
@@ -141,7 +141,7 @@ const ROUTES: Route[] = [
     method: "GET",
     path: "/v1/utility/receipts/{liability_receipt_id}",
     title: "Liability Shield receipt",
-    keyType: "Identity Verification key",
+    keyType: "Trust Infrastructure key",
     notes: ["status is ledger_recorded until the receipt carries an on-chain ACA anchor, then anchored_l2. Only your organization's receipts are visible."],
     response: `{
   "liability_receipt_id": uuid,
@@ -296,7 +296,7 @@ export const ProtocolApiReference = () => {
           <ShieldCheck className="h-5 w-5 text-primary" /> IDIA Protocol API v1
         </CardTitle>
         <CardDescription className="space-y-1">
-          <span className="block">Live endpoints for Identity Verification, The Vulture, billing and webhooks. Amounts use 4 decimal places.</span>
+          <span className="block">Live endpoints for the Trust Infrastructure Utility, The Vulture, billing and webhooks. Amounts use 4 decimal places.</span>
           <span className="flex flex-wrap gap-3 text-xs">
             <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">Developer docs</a>
             <a href={OPENAPI_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-4 hover:underline">openapi.json</a>

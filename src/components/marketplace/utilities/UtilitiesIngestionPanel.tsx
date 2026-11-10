@@ -157,7 +157,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
 
   const settleWithCredits = useCallback(async () => {
     if (!user?.user_id) return;
-    console.log(`[PHASE_START: VERIFICATION_SETTLE] Settling identity verification balance with Synapse Credits.`);
+    console.log(`[PHASE_START: VERIFICATION_SETTLE] Settling trust infrastructure balance with Synapse Credits.`);
     setIsSettling(true);
     try {
       const { data, error } = await supabase.functions.invoke("settle-utility-balance", { body: {} });
@@ -342,7 +342,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
     <div className="space-y-2 sm:space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground sm:text-lg">Identity Verification Utility</h2>
+          <h2 className="text-base font-semibold text-foreground sm:text-lg">Trust Infrastructure Utility</h2>
           <p className="text-[11px] text-muted-foreground sm:text-sm">
             Trust resolution and consent verification: credentials, endpoints and staged verification balances.
           </p>
@@ -396,7 +396,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
           <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
             <Terminal className="h-4 w-4 text-muted-foreground" />
-            Verification API Integration
+            Trust Infrastructure API Integration
           </CardTitle>
           <CardDescription className="text-[11px] sm:text-sm">
             Use these credentials and endpoints to submit trust verification batches.
