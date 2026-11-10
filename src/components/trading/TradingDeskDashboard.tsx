@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { 
   Activity, 
   Key, 
   Database, 
-  Clock, 
-  Shield,
   BarChart3,
   FileCode,
   Plug
@@ -15,15 +11,13 @@ import {
 import { APIKeyManagement } from "./APIKeyManagement";
 import { APIEndpoints } from "./APIEndpoints";
 import APIMonitoring from "./APIMonitoring";
-import { APIBilling } from "./APIBilling";
 import FeatureFeedAccess from "./FeatureFeedAccess";
 import { MCPConfigurator } from "./MCPConfigurator";
 import { MCPLiveTelemetry } from "./MCPLiveTelemetry";
 import { SovereignVault } from "@/components/knowledge/SovereignVault";
-import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { TradingOverview } from "./TradingOverview";
 
 export const TradingDeskDashboard = () => {
-  const { pipelineHealth, stagedDataCount } = useDashboardStats();
   const stripRef = useRef<HTMLDivElement>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const stopAuto = () => setAutoRotate(false);
@@ -88,74 +82,7 @@ export const TradingDeskDashboard = () => {
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-primary" />
-                  Security & Compliance
-                </CardTitle>
-                <CardDescription>
-                  Cryptographic authentication and audit trail
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">OAuth 2.0 Enabled</span>
-                  <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">Active</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">TLS 1.3+ Encryption</span>
-                  <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">Active</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Audit Logging</span>
-                  <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">Enabled</Badge>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">DigiRAMP Anchoring</span>
-                  <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Blockchain</Badge>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  Performance Metrics
-                </CardTitle>
-                <CardDescription>
-                  Real-time API performance tracking
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Records Processed</span>
-                  <span className="text-sm font-semibold text-foreground">{(pipelineHealth?.processed_raw_data ?? 0).toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Processing Rate</span>
-                  <span className="text-sm font-semibold text-foreground">
-                    {pipelineHealth && pipelineHealth.total_raw_data > 0
-                      ? `${((pipelineHealth.processed_raw_data / pipelineHealth.total_raw_data) * 100).toFixed(2)}%`
-                      : '—'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Pipeline Status</span>
-                  <span className="text-sm font-semibold text-green-500">
-                    {(pipelineHealth?.processing_raw_data ?? 0) === 0 ? 'Idle' : 'Active'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Staged Data</span>
-                  <span className="text-sm font-semibold text-foreground">{stagedDataCount.toLocaleString()}</span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
+          <TradingOverview />
         </TabsContent>
 
         {/* API Keys Tab */}

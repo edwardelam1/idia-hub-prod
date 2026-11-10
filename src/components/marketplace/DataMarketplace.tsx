@@ -342,19 +342,21 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
             />
             {/* Freshness / time-window selector */}
             <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-0.5 sm:gap-1.5">
-              {[{ key: "any", short: "ALL TIME" }, ...WINDOW_OPTIONS].map((w: any) => (
-                <button
+              {WINDOW_OPTIONS.map((w) => (
+                <Button
                   key={w.key}
+                  variant="outline"
                   type="button"
-                  onClick={() => setWindowFilter(w.key)}
+                  aria-pressed={windowFilter === (w.key === "all" ? "any" : w.key)}
+                  onClick={() => setWindowFilter(w.key === "all" ? "any" : w.key)}
                   className={`h-7 shrink-0 rounded-full border px-2.5 text-[11px] font-medium transition-colors sm:h-8 sm:px-3 sm:text-xs ${
-                    windowFilter === w.key
+                    windowFilter === (w.key === "all" ? "any" : w.key)
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background text-muted-foreground hover:bg-accent"
                   }`}
                 >
                   {w.short}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="flex items-center justify-between gap-2">
