@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     console.log("[PHASE_START: SettleUtility.LoadDebt] Reading unpaid extraction events.");
     const { data: events, error: eventsError } = await adminClient
-      .from("lidd_extraction_events")
+      .from("trust_extraction_events")
       .select("id, synapse_credit_cost, aca_hash_key")
       .eq("extractor_id", userId)
       .in("payment_status", ["consented", "unpaid"]);
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
 
     console.log("[PHASE_START: SettleUtility.MarkPaid] Marking the exact settled event ids as paid.");
     const { error: markError } = await adminClient
-      .from("lidd_extraction_events")
+      .from("trust_extraction_events")
       .update({ payment_status: "paid" })
       .in("id", eventIds)
       .eq("extractor_id", userId)

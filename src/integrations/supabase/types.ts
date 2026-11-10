@@ -6078,47 +6078,6 @@ export type Database = {
           },
         ]
       }
-      lidd_extraction_events: {
-        Row: {
-          aca_hash_key: string | null
-          citizen_guid: string
-          created_at: string
-          extraction_timestamp: string
-          extractor_id: string
-          id: string
-          payment_status: string
-          synapse_credit_cost: number
-        }
-        Insert: {
-          aca_hash_key?: string | null
-          citizen_guid: string
-          created_at?: string
-          extraction_timestamp: string
-          extractor_id: string
-          id?: string
-          payment_status?: string
-          synapse_credit_cost?: number
-        }
-        Update: {
-          aca_hash_key?: string | null
-          citizen_guid?: string
-          created_at?: string
-          extraction_timestamp?: string
-          extractor_id?: string
-          id?: string
-          payment_status?: string
-          synapse_credit_cost?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
-            columns: ["citizen_guid"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["platform_guid"]
-          },
-        ]
-      }
       life_challenge_progress: {
         Row: {
           assessment_completed_at: string | null
@@ -10851,6 +10810,47 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      trust_extraction_events: {
+        Row: {
+          aca_hash_key: string | null
+          citizen_guid: string
+          created_at: string
+          extraction_timestamp: string
+          extractor_id: string
+          id: string
+          payment_status: string
+          synapse_credit_cost: number
+        }
+        Insert: {
+          aca_hash_key?: string | null
+          citizen_guid: string
+          created_at?: string
+          extraction_timestamp: string
+          extractor_id: string
+          id?: string
+          payment_status?: string
+          synapse_credit_cost?: number
+        }
+        Update: {
+          aca_hash_key?: string | null
+          citizen_guid?: string
+          created_at?: string
+          extraction_timestamp?: string
+          extractor_id?: string
+          id?: string
+          payment_status?: string
+          synapse_credit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_extraction_events_citizen_guid_fkey"
+            columns: ["citizen_guid"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["platform_guid"]
           },
         ]
       }

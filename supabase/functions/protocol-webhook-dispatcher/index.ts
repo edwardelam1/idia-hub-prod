@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     let emitted = 0;
     for (const owner of receiptOwners) {
       console.log(`[PHASE_START: ${t}.Receipts] owner=${owner}`);
-      const { data: rows, error } = await db.from("lidd_extraction_events").select("id, aca_hash_key")
+      const { data: rows, error } = await db.from("trust_extraction_events").select("id, aca_hash_key")
         .eq("extractor_id", owner).not("aca_hash_key", "is", null).gte("created_at", LOOKBACK).limit(1000);
       if (error) { console.error(`[${t}.Receipts] ${error.message}`); continue; }
       for (const r of rows ?? []) {

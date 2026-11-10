@@ -10,7 +10,7 @@ import { resolveServiceAccess, usageCost } from "./service-provisioning.ts";
 const IDENTITY_VAULT_URL = "https://thebigidia.com/_functions/resolveIdentityGuid";
 export const MAX_VERIFICATION_RECORDS = 1000;
 // Credentials for this utility are stored under the original api_keys environment value.
-const KEY_ENVIRONMENT = "lidd";
+const KEY_ENVIRONMENT = "trust";
 
 export interface VerificationRecord {
   identifier: string;
@@ -164,7 +164,7 @@ export async function handleIdentityVerificationIntake(req: Request, functionNam
 
     if (stagedEvents.length > 0) {
       console.log(`[PHASE_START: ${tag}.StageCharges] rows=${stagedEvents.length} rate=${access.rate}`);
-      const { error: insertError } = await supabase.from("lidd_extraction_events").insert(stagedEvents);
+      const { error: insertError } = await supabase.from("trust_extraction_events").insert(stagedEvents);
       if (insertError) {
         console.error(`[PHASE_END: ${tag}.StageCharges] failed: ${insertError.message}`);
         throw insertError;
