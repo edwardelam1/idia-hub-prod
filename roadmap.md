@@ -1,5 +1,10 @@
 # Roadmap
 
+## Trading Desk overview and bundle filters
+- [ ] Replace disconnected overview metrics with compact live database inventory, catalog, account traffic and receipt summaries.
+- [ ] Remove the duplicate All Time filter from AI Bundles.
+- [ ] Verify available data and mobile layout; signed-in checks require an available session.
+
 ## Equal-resource Marketplace pricing
 - [x] Flatten eligible feature-feed sessions to 5 CR per topic-hour; all seven database regression assertions passed in the migration. Historical charges unchanged.
 - [x] Replace legacy endpoint tier multipliers with real API/MCP consumption documentation; preserve existing access and organization provisioning.
