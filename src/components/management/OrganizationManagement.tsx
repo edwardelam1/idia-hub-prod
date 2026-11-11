@@ -970,7 +970,7 @@ const ClientOrganizations = () => {
                   <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-2">
                     <h4 className="font-medium text-sm text-gray-900 truncate">{request.companyName}</h4>
                     <span className="text-xs font-mono text-gray-500 bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[200px]">
-                      GUID: {request.platformGuid?.split("-")[0] || "Unknown"}...
+                      IDIA KEY: {request.platformGuid?.split("-")[0] || "Unknown"}...
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">

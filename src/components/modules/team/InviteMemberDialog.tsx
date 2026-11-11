@@ -58,7 +58,7 @@ export const InviteMemberDialog = ({ open, onOpenChange, templates, onSubmit }: 
             <UserPlus className="w-5 h-5" /> Provision Team Member
           </DialogTitle>
           <DialogDescription>
-            Add an existing Life by IDIA identity to this organization by their Platform GUID. No PII is stored — only
+            Add an existing Life by IDIA identity to this organization by their IDIA KEY. No PII is stored — only
             the anonymous identifier.
           </DialogDescription>
         </DialogHeader>
@@ -66,7 +66,7 @@ export const InviteMemberDialog = ({ open, onOpenChange, templates, onSubmit }: 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
-              <Fingerprint className="w-3.5 h-3.5" /> Platform GUID
+              <Fingerprint className="w-3.5 h-3.5" /> IDIA KEY
             </Label>
             <Input
               value={guid}

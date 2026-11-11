@@ -76,13 +76,13 @@ const IndividualDashboard = () => {
           </h1>
           <p className="text-[10px] text-muted-foreground mt-1 font-mono break-all flex items-start gap-1">
             <span>
-              GUID: <span className="text-primary">{activeUserId ?? "—"}</span>
+              IDIA KEY: <span className="text-primary">{activeUserId ?? "—"}</span>
             </span>
             {activeUserId && (
               <button
                 type="button"
-                aria-label="Copy GUID"
-                title="Copy GUID"
+                aria-label="Copy IDIA KEY"
+                title="Copy IDIA KEY"
                 onClick={() => {
                   navigator.clipboard.writeText(activeUserId);
                   setGuidCopied(true);
