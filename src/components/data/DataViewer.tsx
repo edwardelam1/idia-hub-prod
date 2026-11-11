@@ -16,6 +16,7 @@ import DataViewerSidebar from "./DataViewerSidebar";
 import SavedSearches from "./SavedSearches";
 import ContactLists from "./ContactLists";
 import { DataRecord } from "@/types/marketplace";
+import { usePurchaseHistory } from '@/contexts/PurchaseHistoryContext';
 
 // Error Boundary Component
 const ErrorBoundary = ({ children, fallback }: { children: React.ReactNode; fallback: React.ReactNode }) => {
@@ -37,6 +38,10 @@ const ErrorBoundary = ({ children, fallback }: { children: React.ReactNode; fall
 const DataViewer = () => {
   const { bundleId, purchaseId } = useParams();
   const [searchParams] = useSearchParams();
+  const { getPurchaseById } = usePurchaseHistory();
+  const savedPurchase = purchaseId ? getPurchaseById(purchaseId) : undefined;
+  const resolvedBundleId = bundleId ?? savedPurchase?.bundleId ?? savedPurchase?.items[0]?.bundleId;
+  const receiptPurchaseId = purchaseId && /^[0-9a-f-]{36}$/i.test(purchaseId) ? purchaseId : undefined;
   const navigate = useNavigate();
   const { isMobile } = useResponsive();
   const [searchTerm, setSearchTerm] = useState("");
@@ -50,14 +55,14 @@ const DataViewer = () => {
 
   const { healthStats } = useHealthMetrics();
 
-  const { bundle, loading: bundleLoading, error: bundleError } = useBundleData(bundleId, purchaseId);
+  const { bundle, loading: bundleLoading, error: bundleError } = useBundleData(resolvedBundleId, receiptPurchaseId);
   const {
     dataRecords,
     tableHeaders,
     headerToKeyMapping,
     loading: dataLoading,
     error: dataError,
-  } = useDataGeneration(bundle, bundleId, purchaseId, searchParams.get('receipt') ?? undefined);
+  } = useDataGeneration(bundle, resolvedBundleId, receiptPurchaseId, searchParams.get('receipt') ?? undefined);
 
   const loading = bundleLoading || dataLoading;
   const error = bundleError || dataError;

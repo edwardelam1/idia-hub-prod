@@ -42,6 +42,14 @@ export async function runWindowedBundleGeneration({ source, label, contributorKe
   );
 
   if (groups.length === 0) {
+    const root = ({ staged_health_data: 'health', staged_lifestyle_data: 'lifestyle', staged_business_data: 'business' } as Record<string, string>)[source];
+    console.info(`[PHASE_START: ${label}.EmptySourceCleanup]`);
+    if (root) {
+      const { error: cleanupError } = await supabase.from('marketplace_bundles').update({ is_active: false })
+        .eq('is_active', true).like('category', `${root}.%`);
+      if (cleanupError) throw cleanupError;
+    }
+    console.info(`[PHASE_END: ${label}.EmptySourceCleanup]`);
     console.info(`[END: ${label}.Handler] reason=empty_source`);
     return { seeded: 0, unchanged: 0, deactivated: 0, errors: [], reason: `${source} empty — Golden Rule preserved` };
   }
@@ -133,10 +141,11 @@ export async function runWindowedBundleGeneration({ source, label, contributorKe
   // sub-categories are swept too, not just the ones still being generated.
   const roots = Array.from(new Set(categories.map((c) => c.split(".")[0])));
   if (roots.length > 0) {
-    const { data: activeRows } = await supabase
+    const { data: activeRows, error: activeRowsError } = await supabase
       .from("marketplace_bundles")
       .select("bundle_id, category, tier, window_key")
       .eq("is_active", true);
+    if (activeRowsError) throw activeRowsError;
 
     const stale = (activeRows ?? []).filter(
       (r: any) =>
