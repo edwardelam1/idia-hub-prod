@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, TrendingUp, AlertTriangle, FileText, CheckCircle2, History, Loader2 } from "lucide-react";
+import { Download, TrendingUp, AlertTriangle, FileText, CheckCircle2, History, Gauge, Layers, ChevronRight, ExternalLink } from "lucide-react";
 import { useBillingData } from "@/hooks/useBillingData";
 import { useSynapseCredits } from "@/contexts/SynapseCreditsContext";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,325 +59,223 @@ const BillingCredits = () => {
     );
   }
 
+  const Credits = ({ value, big }: { value: number; big?: boolean }) => (
+    <span className="inline-flex items-center gap-1 font-mono font-bold tabular-nums">
+      <SynapseCreditIcon className={big ? "h-6 w-6" : "h-4 w-4"} />
+      {formatCredits(value)}
+      <span className="text-[0.55em] font-normal text-muted-foreground">credits</span>
+    </span>
+  );
+  const statusVariant = (status: string) =>
+    ["paid", "settled", "completed", "confirmed"].includes(status)
+      ? "default"
+      : status === "failed"
+        ? "destructive"
+        : "secondary";
+
   return (
     <Tabs defaultValue="overview" className="flex flex-col h-full bg-background/50">
-      {/* Sticky header */}
-      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b px-6 pt-6 pb-4 space-y-4">
-        <div className="flex justify-between items-end">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Subscription</h1>
-            <p className="text-muted-foreground">Settlement ledger, credit provisioning, and subscription management</p>
+      <div className="sticky top-0 z-10 bg-background/85 backdrop-blur-md border-b px-3 pt-4 pb-3 sm:px-6 sm:pt-6 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Subscription</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">Credits, invoices and your plan</p>
           </div>
-          <Badge variant="outline" className="mb-1 py-1 px-3 border-primary/30 bg-primary/5 text-primary">
-            Genesis Network Status: Active
+          <Badge variant="outline" className="shrink-0 border-primary/30 bg-primary/5 text-primary text-[10px]">
+            <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-primary" /> Active
           </Badge>
         </div>
-
-        <TabsList className="bg-muted/50 p-1">
-          <TabsTrigger value="overview">Network Overview</TabsTrigger>
-          <TabsTrigger value="invoices">Invoice Archive</TabsTrigger>
-          <TabsTrigger value="subscription">Protocol Tier</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-3 bg-muted/50 p-1 sm:w-auto sm:inline-grid">
+          <TabsTrigger value="overview" className="gap-1.5 px-2 text-xs sm:text-sm"><Gauge className="h-3.5 w-3.5" />Overview</TabsTrigger>
+          <TabsTrigger value="invoices" className="gap-1.5 px-2 text-xs sm:text-sm"><FileText className="h-3.5 w-3.5" />Invoices</TabsTrigger>
+          <TabsTrigger value="subscription" className="gap-1.5 px-2 text-xs sm:text-sm"><Layers className="h-3.5 w-3.5" />Plan</TabsTrigger>
         </TabsList>
       </div>
 
-      <div className="flex-1 overflow-auto px-6 py-6">
-        <TabsContent value="overview" className="space-y-6 mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <Card className="border-primary/10 bg-gradient-to-br from-card to-primary/5">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Available Credits
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(balance)} <span className="ml-1 text-[0.45em] font-normal opacity-80">credits</span></div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {currentUsage.limit > 0
-                    ? `${formatCredits(currentUsage.used)} of ${formatCredits(currentUsage.limit)} used this cycle`
-                    : `${formatCredits(currentUsage.used)} used (30 days)`}
-                </div>
-                <Progress value={usagePercentage} className="mt-4 h-1.5" />
+      <div className="flex-1 overflow-auto px-3 py-4 sm:px-6 sm:py-6">
+        <TabsContent value="overview" className="space-y-3 mt-0">
+          <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
+            <CardContent className="p-4 sm:p-6">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Available credits</p>
+              <div className="mt-1 text-3xl sm:text-4xl"><Credits value={balance} big /></div>
+              <Progress value={usagePercentage} className="mt-3 h-1.5" />
+              <p className="mt-2 text-xs text-muted-foreground">
+                {currentUsage.limit > 0
+                  ? `${formatCredits(currentUsage.used)} of ${formatCredits(currentUsage.limit)} credits used this cycle`
+                  : `${formatCredits(currentUsage.used)} credits used in the last 30 days`}
+              </p>
+              <Button asChild size="sm" className="mt-3 w-full sm:w-auto"><Link to="/top-up">Top up credits</Link></Button>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <Card>
+              <CardContent className="p-3 sm:p-4">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Plan</p>
+                <p className="mt-1 truncate text-lg font-bold text-primary">{subscriptionPlan.name}</p>
+                <p className="truncate font-mono text-xs text-muted-foreground">{subscriptionPlan.cost}</p>
               </CardContent>
             </Card>
-
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Current Protocol
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-primary">{subscriptionPlan.name}</div>
-                <div className="text-sm font-mono text-muted-foreground mt-1">{subscriptionPlan.cost}</div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">Projected Burn</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(projectedUsage)} <span className="ml-1 text-[0.5em] font-normal opacity-80">credits</span></div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {formatCredits(dailyBurn)} credits/day · next {projectionDays} days
-                </div>
-                <div
-                  className={`text-xs flex items-center mt-1 ${projectedUsage > balance ? "text-destructive" : "text-primary"}`}
-                >
-                  {projectedUsage > balance ? (
-                    <>
-                      <AlertTriangle className="h-3 w-3 mr-1" /> Exceeds balance — top up
-                    </>
-                  ) : (
-                    <>
-                      <TrendingUp className="h-3 w-3 mr-1" /> Covered by balance
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Renewal Countdown
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+              <CardContent className="p-3 sm:p-4">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Renewal</p>
                 {subscriptionStatus === "active" && cycleEnd ? (
                   <>
-                    <div className="text-2xl font-bold">{daysRemaining} Days</div>
-                    <div className="text-xs text-muted-foreground mt-1">Renews {cycleEnd.toLocaleDateString()}</div>
+                    <p className="mt-1 text-lg font-bold">{daysRemaining} days</p>
+                    <p className="text-xs text-muted-foreground">{cycleEnd.toLocaleDateString()}</p>
                   </>
                 ) : subscriptionStatus === "expired" ? (
                   <>
-                    <div className="text-2xl font-bold text-destructive">Expired</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      on {subscription?.expires_at ? new Date(subscription.expires_at).toLocaleDateString() : "—"}
-                    </div>
-                    <Button size="sm" variant="outline" className="mt-2 h-7" onClick={() => setShowPlans(true)}>
-                      Renew
-                    </Button>
+                    <p className="mt-1 text-lg font-bold text-destructive">Expired</p>
+                    <button className="text-xs text-primary underline" onClick={() => setShowPlans(true)}>Renew</button>
                   </>
                 ) : (
                   <>
-                    <div className="text-2xl font-bold">No cycle</div>
-                    <div className="text-xs text-muted-foreground mt-1">Pay-as-you-go, no renewal</div>
+                    <p className="mt-1 text-lg font-bold">No cycle</p>
+                    <p className="text-xs text-muted-foreground">Pay as you go</p>
                   </>
                 )}
               </CardContent>
             </Card>
+            <Card className="col-span-2 lg:col-span-1">
+              <CardContent className="p-3 sm:p-4">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Projected use · next {projectionDays} days</p>
+                <div className="mt-1 text-xl"><Credits value={projectedUsage} /></div>
+                <p className="text-xs text-muted-foreground">{formatCredits(dailyBurn)} credits per day</p>
+                <p className={`mt-1 flex items-center text-xs ${projectedUsage > balance ? "text-destructive" : "text-primary"}`}>
+                  {projectedUsage > balance
+                    ? <><AlertTriangle className="mr-1 h-3 w-3" />More than your balance — top up</>
+                    : <><TrendingUp className="mr-1 h-3 w-3" />Covered by your balance</>}
+                </p>
+              </CardContent>
+            </Card>
           </div>
 
-          {/* Activity Ledger relocated */}
-          <Card className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-dashed bg-muted/20">
-            <div className="flex items-center gap-4">
-              <History className="h-8 w-8 text-primary opacity-40" />
-              <div>
-                <p className="text-sm font-medium">Activity Ledger has moved</p>
-                <p className="text-xs text-muted-foreground">
-                  Fiat and on-chain settlement history now lives on the Earnings &amp; Settlement page.
-                </p>
+          <Link to="/earnings" className="flex items-center gap-3 rounded-xl border border-dashed bg-muted/20 p-3 hover:bg-muted/40">
+            <History className="h-5 w-5 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Activity ledger</p>
+              <p className="truncate text-xs text-muted-foreground">Now on Earnings &amp; Settlement</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+        </TabsContent>
+
+        <TabsContent value="invoices" className="space-y-2 mt-0">
+          {invoices.length === 0 ? (
+            <div className="rounded-xl border border-dashed bg-muted/10 py-12 text-center text-sm text-muted-foreground">
+              <FileText className="mx-auto mb-2 h-8 w-8 opacity-30" />
+              No invoices yet.
+            </div>
+          ) : (
+            invoices.map((invoice) => (
+              <div key={invoice.id} className="rounded-xl border bg-card p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {invoice.kind === "purchase" ? "Credit purchase" : invoice.kind === "usage" ? "Usage statement" : "Invoice"}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-muted-foreground">#{invoice.invoice_number}</p>
+                  </div>
+                  <Badge className="h-5 shrink-0 text-[10px] capitalize" variant={statusVariant(invoice.status)}>{invoice.status}</Badge>
+                </div>
+                <div className="mt-2 flex items-end justify-between gap-2">
+                  <div className="min-w-0 text-[11px] text-muted-foreground">
+                    <p>{new Date(invoice.created_at).toLocaleDateString()} · {invoice.period}</p>
+                    <p>
+                      {invoice.line_count ? `${invoice.line_count} charges` : ""}
+                      {invoice.tx_hash && (
+                        <a className="ml-1 inline-flex items-center gap-0.5 text-primary underline" href={`https://basescan.org/tx/${invoice.tx_hash}`} target="_blank" rel="noreferrer">
+                          BaseScan <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="text-sm">
+                      {invoice.unit === "USDC"
+                        ? <span className="font-mono font-bold">${invoice.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                        : <Credits value={invoice.amount} />}
+                    </span>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Download statement" onClick={() => downloadInvoice(invoice.id)}>
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
               </div>
-            </div>
-            <Button asChild variant="outline">
-              <Link to="/earnings">Open Earnings &amp; Settlement</Link>
-            </Button>
-          </Card>
+            ))
+          )}
         </TabsContent>
 
-        <TabsContent value="invoices" className="space-y-4 mt-0">
-          {/* Keep your existing Invoice Logic here but with the new styling */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Invoice History</CardTitle>
-              <CardDescription>Legal billing artifacts and annual statements.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {invoices.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground bg-muted/10 rounded-xl border border-dashed">
-                  <FileText className="h-8 w-8 mx-auto mb-2 opacity-30" />
-                  <p>No invoices generated for this cycle.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {invoices.map((invoice) => (
-                    <div
-                      key={invoice.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl border bg-card hover:bg-muted/20 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                          <FileText className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="font-medium text-sm truncate">
-                            {invoice.kind === "purchase"
-                              ? "Credit Purchase"
-                              : invoice.kind === "usage"
-                                ? "Usage Statement"
-                                : "Invoice"}{" "}
-                            #{invoice.invoice_number}
-                          </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {new Date(invoice.created_at).toLocaleDateString()} • {invoice.period}
-                            {invoice.line_count ? ` • ${invoice.line_count} charges` : ""}
-                            {invoice.tx_hash && (
-                              <>
-                                {" "}
-                                •{" "}
-                                <a
-                                  className="text-primary underline"
-                                  href={`https://basescan.org/tx/${invoice.tx_hash}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  BaseScan
-                                </a>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="text-right">
-                          <div className="font-bold font-mono text-sm">
-                            {invoice.unit === "USDC"
-                              ? `$${invoice.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                              : <span className="inline-flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(invoice.amount)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>}
-                          </div>
-                          <Badge
-                            className="h-5 text-[10px] uppercase tracking-tighter"
-                            variant={
-                              ["paid", "settled", "completed", "confirmed"].includes(invoice.status)
-                                ? "default"
-                                : invoice.status === "failed"
-                                  ? "destructive"
-                                  : "secondary"
-                            }
-                          >
-                            {invoice.status}
-                          </Badge>
-                        </div>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label="Download statement"
-                          onClick={() => downloadInvoice(invoice.id)}
-                        >
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="subscription" className="space-y-4 mt-0">
-          <Card className="overflow-hidden border-primary/20">
-            <div className="bg-primary/5 px-6 py-4 border-b border-primary/10">
-              <CardTitle className="text-lg">Network Protocol Status</CardTitle>
-            </div>
-            <CardContent className="p-6 space-y-8">
-              {subscriptionStatus === "none" && tier === "base" ? (
-                <div className="text-center py-12">
-                  <p className="mb-6 text-muted-foreground">
-                    No active network subscription detected. Genesis status pending.
-                  </p>
-                  <Button onClick={() => setShowPlans(true)} size="lg" className="px-8">
-                    View Network Plans
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between p-6 rounded-2xl border bg-gradient-to-r from-card to-primary/5">
+        <TabsContent value="subscription" className="space-y-3 mt-0">
+          {subscriptionStatus === "none" && tier === "base" ? (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Layers className="mx-auto mb-3 h-8 w-8 text-primary opacity-60" />
+                <p className="mb-4 text-sm text-muted-foreground">You don't have a plan yet.</p>
+                <Button onClick={() => setShowPlans(true)} className="w-full sm:w-auto">View plans</Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
+                <CardContent className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xl font-bold uppercase tracking-tight">{subscriptionPlan.name}</p>
+                    <Badge variant={subscriptionStatus === "expired" ? "destructive" : "secondary"} className="text-[10px]">
+                      {subscriptionStatus === "active" ? "Active" : subscriptionStatus === "expired" ? "Expired" : "Account tier"}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{subscriptionPlan.description}</p>
+                  <div className="mt-3 flex items-end justify-between gap-2 border-t pt-3">
                     <div>
-                      <div className="flex items-center gap-3">
-                        <div className="font-bold text-2xl tracking-tighter uppercase">
-                          {subscriptionPlan.name} TIER
-                        </div>
-                        <Badge
-                          variant={subscriptionStatus === "expired" ? "destructive" : "secondary"}
-                          className="border-none uppercase"
-                        >
-                          {subscriptionStatus === "active"
-                            ? "Active"
-                            : subscriptionStatus === "expired"
-                              ? "Expired"
-                              : "Account tier"}
-                        </Badge>
-                      </div>
-                      <div className="text-muted-foreground mt-1 max-w-md">{subscriptionPlan.description}</div>
-                      <div className="text-xs font-mono text-muted-foreground mt-4">
-                        {subscription
-                          ? `UID: ${subscription.id.slice(0, 18).toUpperCase()} | ${subscriptionStatus === "expired" ? "EXPIRED" : "EXPIRES"}: `
-                          : "No subscription record"}
-                        {subscription?.expires_at ? new Date(subscription.expires_at).toLocaleDateString() : ""}
-                      </div>
+                      <p className="text-[11px] uppercase text-muted-foreground">Annual price</p>
+                      <p className="font-mono text-2xl font-bold">{subscriptionPlan.cost}</p>
                     </div>
-                    <div className="text-right">
-                      <div className="text-3xl font-bold font-mono">{subscriptionPlan.cost}</div>
-                      <div className="text-[10px] uppercase text-muted-foreground tracking-widest mt-1 italic">
-                        Annual Settlement
+                    {subscription?.expires_at && (
+                      <div className="text-right text-[11px] text-muted-foreground">
+                        {subscriptionStatus === "expired" ? "Expired" : "Renews"}
+                        <p className="font-mono text-xs text-foreground">{new Date(subscription.expires_at).toLocaleDateString()}</p>
                       </div>
-                    </div>
+                    )}
                   </div>
+                </CardContent>
+              </Card>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-4">
-                      <h4 className="text-sm font-bold uppercase tracking-widest text-primary flex items-center">
-                        <CheckCircle2 className="h-4 w-4 mr-2" /> Protocol Features
-                      </h4>
-                      <ul className="grid grid-cols-1 gap-3">
-                        {subscriptionPlan.features.map((f: string, i: number) => (
-                          <li
-                            key={i}
-                            className="flex items-center text-sm p-3 rounded-lg bg-muted/30 border border-transparent hover:border-primary/20 transition-all"
-                          >
-                            <div className="h-1.5 w-1.5 rounded-full bg-primary mr-3" />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="space-y-4">
-                      <h4 className="text-sm font-bold uppercase tracking-widest text-primary flex items-center">
-                        <TrendingUp className="h-4 w-4 mr-2" /> Allocation Limits
-                      </h4>
-                      <div className="space-y-3">
-                        {Object.entries(subscriptionPlan.limits).map(([key, value]: [string, any]) => (
-                          <div
-                            key={key}
-                            className="flex justify-between items-center p-3 rounded-lg bg-muted/10 border"
-                          >
-                            <span className="text-xs text-muted-foreground uppercase font-medium">
-                              {key.replace(/([A-Z])/g, " $1")}
-                            </span>
-                            <span className="text-sm font-bold font-mono">
-                              {typeof value === "number" ? value.toLocaleString() : value}
-                            </span>
-                          </div>
-                        ))}
+              <Card>
+                <CardContent className="p-4">
+                  <h4 className="mb-2 flex items-center text-xs font-bold uppercase tracking-wider text-primary">
+                    <CheckCircle2 className="mr-2 h-4 w-4" /> Included
+                  </h4>
+                  <ul className="divide-y">
+                    {subscriptionPlan.features.map((f: string, i: number) => (
+                      <li key={i} className="flex items-center gap-2 py-2 text-sm">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />{f}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-4">
+                  <h4 className="mb-2 flex items-center text-xs font-bold uppercase tracking-wider text-primary">
+                    <TrendingUp className="mr-2 h-4 w-4" /> Limits
+                  </h4>
+                  <div className="divide-y">
+                    {Object.entries(subscriptionPlan.limits).map(([key, value]: [string, any]) => (
+                      <div key={key} className="flex items-center justify-between gap-2 py-2">
+                        <span className="text-xs capitalize text-muted-foreground">{key.replace(/([A-Z])/g, " $1").toLowerCase()}</span>
+                        <span className="font-mono text-sm font-bold">{typeof value === "number" ? value.toLocaleString() : value}</span>
                       </div>
-                    </div>
+                    ))}
                   </div>
+                </CardContent>
+              </Card>
 
-                  <div className="flex gap-3 pt-6 border-t">
-                    <Button onClick={() => setShowPlans(true)} className="px-8">
-                      Reconfigure Tier
-                    </Button>
-                    <Button variant="outline" onClick={() => setShowPlans(true)}>
-                      View Documentation
-                    </Button>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
+              <Button onClick={() => setShowPlans(true)} className="w-full sm:w-auto">Change plan</Button>
+            </>
+          )}
           <AvailablePlansDialog open={showPlans} onOpenChange={setShowPlans} currentTier={currentTier} />
         </TabsContent>
       </div>

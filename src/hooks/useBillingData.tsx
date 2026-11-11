@@ -18,7 +18,7 @@ export const PLAN_PRICING: Record<string, { name: string; cost: string; costNume
     cost: '$9,995/yr',
     costNumeric: 9995,
     description: 'Foundational data access and AI-curated views',
-    features: ['Foundational Filters', 'Basic Search', 'AI-Curated View', '5,000 CRD included', 'Standard Support', 'Basic Reporting', 'Single User Access'],
+    features: ['Foundational Filters', 'Basic Search', 'AI-Curated View', '5,000 credits included', 'Standard Support', 'Basic Reporting', 'Single User Access'],
     limits: { credits: 5000, apiCalls: 100000, dataExport: 50, teamMembers: 5 },
   },
   professional: {
@@ -26,7 +26,7 @@ export const PLAN_PRICING: Record<string, { name: string; cost: string; costNume
     cost: '$24,995/yr',
     costNumeric: 24995,
     description: 'Advanced trading features and merchant data integration',
-    features: ['Advanced Filters', 'Merchant Data Integration', 'Team Management', '20,000 CRD included', 'Priority Support', 'Custom Reports', 'API Access', 'Compliance Dashboard'],
+    features: ['Advanced Filters', 'Merchant Data Integration', 'Team Management', '20,000 credits included', 'Priority Support', 'Custom Reports', 'API Access', 'Compliance Dashboard'],
     limits: { credits: 20000, apiCalls: 1000000, dataExport: 250, teamMembers: 25 },
   },
   enterprise: {
@@ -34,7 +34,7 @@ export const PLAN_PRICING: Record<string, { name: string; cost: string; costNume
     cost: '$49,995+/yr',
     costNumeric: 49995,
     description: 'Full-spectrum intelligence with HFT-grade API and SLAs',
-    features: ['Premier Filters', 'Developer API & Webhooks', 'Dedicated Account Manager', 'Enterprise SSO', '50,000+ CRD included', '24/7 Premium Support', 'White-Glove Onboarding', 'Custom SLAs', 'Unlimited Data Export'],
+    features: ['Premier Filters', 'Developer API & Webhooks', 'Dedicated Account Manager', 'Enterprise SSO', '50,000+ credits included', '24/7 Premium Support', 'White-Glove Onboarding', 'Custom SLAs', 'Unlimited Data Export'],
     limits: { credits: 50000, apiCalls: 10000000, dataExport: 1000, teamMembers: 100 },
   },
 };

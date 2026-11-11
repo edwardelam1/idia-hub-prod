@@ -5,7 +5,6 @@ import {
   Bot,
   Check,
   Clock3,
-  Coins,
   Copy,
   Database,
   FileSearch,
@@ -14,6 +13,7 @@ import {
   Search,
   ShoppingBag,
 } from "lucide-react";
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -220,7 +220,7 @@ const SavedActivityPage = () => {
       ) : error ? (
         <div className="border-l-2 border-destructive p-3 text-sm text-destructive">{(error as Error).message}</div>
       ) : visible.length === 0 ? (
-        <div className="border-y border-border py-12 text-center text-sm text-muted-foreground">No matching activity yet.</div>
+        <div className="border-y border-border py-12 text-center text-sm text-muted-foreground">No saved searches or activity match yet.</div>
       ) : (
         <Accordion type="multiple" className="border-t border-border">
           {visible.map((row) => {
@@ -240,7 +240,7 @@ const SavedActivityPage = () => {
                     </div>
                     <div className="flex items-center gap-2 pr-1 text-[11px] tabular-nums">
                       <span className="hidden items-center gap-1 sm:flex"><Database className="h-3 w-3" />{row.records_consumed}</span>
-                      <span className="flex items-center gap-1 font-semibold text-primary"><Coins className="h-3 w-3" />{Number(row.synapse_credit_cost).toFixed(2)} CR</span>
+                      <span className="flex items-center gap-1 font-semibold text-primary"><SynapseCreditIcon className="h-3.5 w-3.5" />{Number(row.synapse_credit_cost).toFixed(2)}<span className="text-[0.8em] font-normal opacity-80">credits</span></span>
                     </div>
                   </div>
                 </AccordionTrigger>
@@ -248,7 +248,7 @@ const SavedActivityPage = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">{row.action.replace(/_/g, " ")}</Badge>
                     <Badge variant="outline">{row.status}</Badge>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock3 className="h-3 w-3" />{row.records_consumed} records</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground"><Database className="h-3 w-3" />{row.records_consumed} records</span>
                     {row.egress_log_id && (
                       <Button size="sm" variant="outline" className="ml-auto h-8" onClick={() => navigate(`/egress-logs?receipt=${encodeURIComponent(row.egress_log_id ?? "")}`)}>
                         <ReceiptText className="h-4 w-4" /> Receipt

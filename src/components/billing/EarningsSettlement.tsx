@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   Wallet,
-  Coins,
   ExternalLink,
   RefreshCw,
 } from "lucide-react";
@@ -20,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import ActivityLedger from "./ActivityLedger";
+import { IdiaTokenIcon, UsdcIcon } from "@/components/brand/TokenIcons";
 import ContributorSettlementHashes from "./ContributorSettlementHashes";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import { connectEmbeddedWallet } from "@/lib/metamask-sdk";
@@ -213,7 +213,7 @@ const EarningsSettlement = () => {
           </div>
         ) : (
           <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 border border-primary/20 rounded-lg">
-            <Coins className="w-4 h-4 text-primary" />
+            <UsdcIcon className="w-4 h-4" />
             <span className="text-[10px] font-bold text-primary uppercase">Base Mainnet Rails</span>
           </div>
         )}
@@ -335,13 +335,14 @@ const EarningsSettlement = () => {
                   {walletLoading && balance.usdc_balance === null ? (
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   ) : (
-                    <>${(balance.usdc_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</>
+                    <><UsdcIcon className="w-9 h-9" />${(balance.usdc_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</>
                   )}
                 </div>
                 <div className="flex items-center gap-6 mt-6">
                   <div className="text-xs text-muted-foreground">
                     <span className="block text-muted-foreground/70 uppercase font-bold text-[10px]">IDIA Token</span>
-                    <span className="font-mono text-foreground">
+                    <span className="font-mono text-foreground inline-flex items-center gap-1">
+                      <IdiaTokenIcon className="h-3.5 w-3.5" />
                       {(balance.idia_balance ?? 0).toLocaleString(undefined, { maximumFractionDigits: 4 })}
                     </span>
                   </div>
