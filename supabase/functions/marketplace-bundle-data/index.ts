@@ -58,7 +58,7 @@ Deno.serve(async req => {
       : root === 'ford' || root === 'vehicle' ? 'staged_ford_data' : null;
     if (!source) return respond({ error: 'This source does not yet provide a safe measurement-only viewer.' }, 422);
     console.info('[PHASE_START: Marketplace.BundleRead.Measurements]');
-    const columns = source === 'staged_health_data' ? ['activity_type', 'created_at', ...SAFE_MEASUREMENTS.slice(0, 24)]
+    const columns = source === 'staged_health_data' ? ['activity_type', 'created_at', ...SAFE_MEASUREMENTS.slice(0, 25)]
       : source === 'staged_lifestyle_data' ? ['event_type', 'created_at', 'session_duration']
       : ['metric_type', 'recorded_at', 'metric_value', 'odometer'];
     const { data: rows, error: recordsError } = page.length ? await admin.from(source).select(columns.join(',')).in('aca_hash_key', page).order('id') : { data: [], error: null };
