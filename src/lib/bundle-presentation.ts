@@ -1,0 +1,1 @@
+export { bundlePresentation, friendlyLabel } from '../../supabase/functions/_shared/bundle-presentation';
