@@ -1,3 +1,4 @@
+import { UsdcIcon, SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,6 @@ import {
   ChevronUp,
   History,
   CreditCard,
-  Coins,
   Receipt,
   ArrowDownCircle,
   FileText,
@@ -145,7 +145,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                   </div>
                   <div className="col-span-4 flex items-center gap-3">
                     <div className="p-2 bg-primary/10 rounded-lg">
-                      {rail === "defi" ? <Coins className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+                      {rail === "defi" ? <UsdcIcon className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
                     </div>
                     <div>
                       <div className="font-medium text-sm">{tx.reference || "Purchase Intent"}</div>
@@ -165,7 +165,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                   <div className="col-span-2 text-right">
                     <div className={`text-sm font-bold font-mono ${tx.isDebit ? "text-rose-500" : ""}`}>
                       {tx.isDebit ? "" : "+"}
-                      {formatCredits(tx.credits)}
+                      <span className="inline-flex items-center gap-1"><SynapseCreditIcon className="h-3.5 w-3.5" />{formatCredits(tx.credits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
                     </div>
                     {expandedTx === tx.id ? (
                       <ChevronUp className="h-4 w-4 ml-auto text-muted-foreground" />

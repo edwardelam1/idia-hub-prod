@@ -15,8 +15,8 @@ export function formatIdiaUsd(amount: number): string {
 
 /**
  * Format a number as Synapse Credits with exactly 4 decimal places.
- * e.g. formatCredits(1000) => "1,000.0000 CR"
+ * e.g. formatCredits(1000) => "1,000.0000"
  */
 export function formatCredits(amount: number): string {
-  return `${amount.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} CR`;
+  return `${amount.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
 }

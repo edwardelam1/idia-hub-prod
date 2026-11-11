@@ -46,10 +46,10 @@ export const APIBilling = () => {
             <div className="text-right">
               {isLoading ? <Skeleton className="h-8 w-20" /> : (
                 <>
-                  <div className="text-2xl font-bold text-foreground">{formatCredits(currentUsage.used)}</div>
+                  <div className="text-2xl font-bold text-foreground">{formatCredits(currentUsage.used)} credits</div>
                   {hasAllocation && (
                     <Badge variant="outline" className="mt-1">
-                      {remaining > 0 ? `${formatCredits(remaining)} remaining` : 'Limit reached'}
+                      {remaining > 0 ? `${formatCredits(remaining)} credits remaining` : 'Limit reached'}
                     </Badge>
                   )}
                 </>
@@ -69,7 +69,7 @@ export const APIBilling = () => {
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold text-foreground">
-                {hasAllocation ? formatCredits(subscriptionPlan.limits.credits) : formatCredits(available)}
+                {hasAllocation ? formatCredits(subscriptionPlan.limits.credits) : formatCredits(available)} credits
               </div>
               <p className="text-xs text-muted-foreground">
                 {daysRemaining > 0 ? `Renews in ${daysRemaining} days` : 'No active billing period'}

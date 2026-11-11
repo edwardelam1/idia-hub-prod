@@ -90,7 +90,7 @@ const BusinessBilling = () => {
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Credit Usage</span>
             <span className="font-medium">
-              {formatCredits(currentUsage.used)} / {formatCredits(currentUsage.limit)}
+              {formatCredits(currentUsage.used)} / {formatCredits(currentUsage.limit)} credits
             </span>
           </div>
           <Progress value={Math.min(usagePercent, 100)} className="h-2" />
@@ -114,7 +114,7 @@ const BusinessBilling = () => {
                 <p
                   className={`text-2xl font-bold ${burnStatus === "critical" ? "text-destructive" : burnStatus === "warning" ? "text-orange-500" : "text-foreground"}`}
                 >
-                  {formatCredits(credits)}
+                  {formatCredits(credits)} credits
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Synapse Credits</p>
               </CardContent>
@@ -124,7 +124,7 @@ const BusinessBilling = () => {
                 <p className="text-xs text-muted-foreground">Daily Burn Rate</p>
                 <p className="text-2xl font-bold text-foreground flex items-center gap-1">
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  {formatCredits(dailyBurn)}
+                  {formatCredits(dailyBurn)} credits
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">credits / day</p>
               </CardContent>
