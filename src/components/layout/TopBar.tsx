@@ -130,7 +130,7 @@ const TopBar = ({ userRole, onLogout }: TopBarProps) => {
                 <span className="text-xs md:text-sm font-medium text-primary">
                   {isLoading ? "..." : Math.floor(synapseCredits)}
                 </span>
-                <span className="text-xs text-primary/70">Cr</span>
+                <span className="text-[10px] text-primary/70">credits</span>
               </button>
             }
           />

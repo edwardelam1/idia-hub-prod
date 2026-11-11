@@ -20,17 +20,17 @@ const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: Avai
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh]">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[88dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>Available Plans</DialogTitle>
           <DialogDescription>Choose the plan that fits your needs</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="analyst">
-          <TabsList className="w-full">
+          <TabsList className="grid h-auto w-full grid-cols-3">
             {PLAN_TIERS.map(tier => (
-              <TabsTrigger key={tier} value={tier} className="flex-1 capitalize">
+              <TabsTrigger key={tier} value={tier} className="flex-col gap-0.5 px-1 text-xs sm:flex-row sm:text-sm capitalize">
                 {PLAN_PRICING[tier].name}
-                {currentTier === tier && <Badge variant="outline" className="ml-2 text-[10px]">Current</Badge>}
+                {currentTier === tier && <Badge variant="outline" className="text-[9px] sm:ml-2">Current</Badge>}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -39,13 +39,13 @@ const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: Avai
             const isCurrent = currentTier === tier;
             return (
               <TabsContent key={tier} value={tier} className="mt-4 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-xl font-semibold">{plan.name}</h3>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="text-lg sm:text-xl font-semibold">{plan.name}</h3>
                     <p className="text-sm text-muted-foreground">{plan.description}</p>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">{plan.cost}</div>
+                  <div className="sm:text-right">
+                    <div className="text-xl sm:text-2xl font-bold font-mono">{plan.cost}</div>
                     {isCurrent && <Badge className="mt-1">Active</Badge>}
                   </div>
                 </div>
@@ -64,21 +64,21 @@ const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: Avai
                   </div>
                   <div className="space-y-2">
                     <h4 className="font-medium text-sm">Usage Limits</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3 rounded-lg border">
-                        <div className="text-lg font-bold flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{plan.limits.credits.toLocaleString()}</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="p-2.5 rounded-lg border min-w-0">
+                        <div className="text-base sm:text-lg font-bold break-words flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{plan.limits.credits.toLocaleString()}</div>
                         <div className="text-xs text-muted-foreground">Credits / year</div>
                       </div>
-                      <div className="p-3 rounded-lg border">
-                        <div className="text-lg font-bold">{plan.limits.apiCalls >= 10000000 ? 'Unlimited' : plan.limits.apiCalls.toLocaleString()}</div>
+                      <div className="p-2.5 rounded-lg border min-w-0">
+                        <div className="text-base sm:text-lg font-bold break-words">{plan.limits.apiCalls >= 10000000 ? 'Unlimited' : plan.limits.apiCalls.toLocaleString()}</div>
                         <div className="text-xs text-muted-foreground">API Calls / mo</div>
                       </div>
-                      <div className="p-3 rounded-lg border">
-                        <div className="text-lg font-bold">{plan.limits.dataExport >= 1000 ? 'Unlimited' : `${plan.limits.dataExport}GB`}</div>
+                      <div className="p-2.5 rounded-lg border min-w-0">
+                        <div className="text-base sm:text-lg font-bold break-words">{plan.limits.dataExport >= 1000 ? 'Unlimited' : `${plan.limits.dataExport}GB`}</div>
                         <div className="text-xs text-muted-foreground">Data Export / mo</div>
                       </div>
-                      <div className="p-3 rounded-lg border">
-                        <div className="text-lg font-bold">{plan.limits.teamMembers}</div>
+                      <div className="p-2.5 rounded-lg border min-w-0">
+                        <div className="text-base sm:text-lg font-bold break-words">{plan.limits.teamMembers}</div>
                         <div className="text-xs text-muted-foreground">Team Members</div>
                       </div>
                     </div>
