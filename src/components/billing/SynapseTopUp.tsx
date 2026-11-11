@@ -281,8 +281,7 @@ const SynapseTopUp = () => {
           Purchase Synapse Credits
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 sm:mt-2">
-          Dual-Rail Settlement Protocol. Secure <strong>On-Chain USDC</strong> or <strong>Credit/Debit</strong> funds to
-          fuel data consumption operations.
+          Settlement Protocol. Secure <strong>On-Chain USDC</strong> funds to fuel data consumption operations.
         </p>
       </div>
 
@@ -331,7 +330,9 @@ const SynapseTopUp = () => {
                     <div className="mt-3 flex items-end justify-between gap-2 border-t border-border/60 pt-3">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <SynapseCreditIcon className="h-5 w-5 shrink-0" />
-                        <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums">{Math.round(tier.crd).toLocaleString()}</span>
+                        <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums">
+                          {Math.round(tier.crd).toLocaleString()}
+                        </span>
                         <span className="text-xs text-muted-foreground">credits</span>
                       </div>
                       <span className="shrink-0 text-sm font-mono text-muted-foreground">${usdCost.toFixed(2)}</span>
@@ -358,7 +359,12 @@ const SynapseTopUp = () => {
               </div>
               {alacarteValid && (
                 <p className="text-sm text-emerald-400">
-                  Yield: <span className="font-bold"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{Math.floor(alacarteCredits).toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
+                  Yield:{" "}
+                  <span className="font-bold">
+                    <SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />
+                    {Math.floor(alacarteCredits).toLocaleString()}{" "}
+                    <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                  </span>
                 </p>
               )}
             </div>
@@ -369,9 +375,7 @@ const SynapseTopUp = () => {
           {step === "processing" ? (
             <div className="flex flex-col items-center py-12 gap-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <p className="font-semibold text-center uppercase tracking-widest text-xs">
-                Executing Internal Swap...
-              </p>
+              <p className="font-semibold text-center uppercase tracking-widest text-xs">Executing Internal Swap...</p>
             </div>
           ) : step === "success" ? (
             <div className="flex flex-col items-center py-12 gap-4 text-center">
@@ -515,7 +519,11 @@ const SynapseTopUp = () => {
               <h2 className="text-sm font-semibold text-muted-foreground uppercase mb-6">Execution Summary</h2>
               <div className="flex justify-between text-sm mb-4">
                 <span className="text-muted-foreground">Credits to Add</span>
-                <span className="text-emerald-400 flex items-center font-mono"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+{Math.floor(displayCredits).toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
+                <span className="text-emerald-400 flex items-center font-mono">
+                  <SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+
+                  {Math.floor(displayCredits).toLocaleString()}{" "}
+                  <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                </span>
               </div>
               <div className="pt-6 border-t flex justify-between items-end mb-6">
                 <span className="font-medium">Total Due</span>
@@ -538,7 +546,7 @@ const SynapseTopUp = () => {
 
               <div className="mt-4 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
                 <ShieldCheck className="w-3 h-3" />
-                <span>Verified Dual-Rail</span>
+                <span>Verified</span>
               </div>
             </>
           )}
