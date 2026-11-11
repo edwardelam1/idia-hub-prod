@@ -443,7 +443,11 @@ const SynapsePurchaseModal = ({
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-lg font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(tier.credits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></div>
+                            <div className="text-lg font-bold font-mono flex items-center">
+                              <SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />
+                              {formatCredits(tier.credits)}{" "}
+                              <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                            </div>
                             <p className="text-xs text-muted-foreground">${usdCost.toFixed(2)} USD</p>
                           </div>
                         </div>
@@ -474,7 +478,10 @@ const SynapsePurchaseModal = ({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Credits to Add</span>
-                  <span className="text-emerald-500 font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+{formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
+                  <span className="text-emerald-500 font-mono flex items-center">
+                    <SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+
+                    {formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                  </span>
                 </div>
                 {savings > 0 && (
                   <div className="flex items-center gap-2 text-xs text-emerald-500 bg-emerald-500/10 p-2 rounded-lg">
@@ -502,7 +509,7 @@ const SynapsePurchaseModal = ({
                 <div>
                   <p className="text-sm text-muted-foreground font-bold uppercase tracking-tighter">Settlement Rail</p>
                   <p className="font-bold text-foreground flex items-center gap-2">
-                    <UsdcIcon className="h-4 w-4 text-primary" /> Verified dual-rail port
+                    <UsdcIcon className="h-4 w-4 text-primary" /> Verified port
                   </p>
                 </div>
                 <Badge variant="outline" className="gap-1">
@@ -531,7 +538,10 @@ const SynapsePurchaseModal = ({
                     </div>
                     <div className="pt-2 flex justify-between text-sm">
                       <span className="text-muted-foreground">Credits to Add</span>
-                      <span className="font-mono text-emerald-500">+{formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
+                      <span className="font-mono text-emerald-500">
+                        +{formatCredits(displayCredits)}{" "}
+                        <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                      </span>
                     </div>
                   </div>
 
@@ -642,9 +652,7 @@ const SynapsePurchaseModal = ({
           {step === "processing" && (
             <div className="flex flex-col items-center justify-center py-12 space-y-4">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
-              <p className="font-semibold text-center uppercase tracking-widest text-xs">
-                Executing Internal Swap...
-              </p>
+              <p className="font-semibold text-center uppercase tracking-widest text-xs">Executing Internal Swap...</p>
             </div>
           )}
 
