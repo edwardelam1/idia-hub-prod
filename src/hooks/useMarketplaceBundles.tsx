@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { bundlePresentation } from '@/lib/bundle-presentation';
 
 interface MarketplaceBundle {
   bundle_id: string;
@@ -46,6 +47,7 @@ export const useMarketplaceBundles = () => {
   const { data: bundles, isLoading, error, refetch } = useQuery({
     queryKey: ['marketplace-bundles'],
     queryFn: async () => {
+      console.info('[PHASE_START: Marketplace.Catalog]');
       const { data, error } = await supabase
         .from('marketplace_bundles')
         .select('*')
@@ -58,8 +60,16 @@ export const useMarketplaceBundles = () => {
       }
 
       // Read-only: browsing the Marketplace must never mutate the catalog.
-      return (data ?? []).map((row: any) => ({
+      const { data: inventory, error: inventoryError } = await supabase.rpc('get_staging_aggregates_windowed');
+      if (inventoryError) throw inventoryError;
+      const live = new Set((inventory ?? []).filter((group: any) => Number(group.total_records) >= 10).map((group: any) => `${group.category}|${group.window_key}`));
+      const valid = (data ?? []).filter((row: any) => row.bundle_id && Number(row.data_json?.record_count) >= 10 && Number.isFinite(row.price) && row.price > 0 && live.has(`${row.category}|${row.window_key}`));
+      console.info('[PHASE_END: Marketplace.Catalog] listings=' + valid.length);
+      return valid.map((row: any) => ({
         ...row,
+        title: bundlePresentation(row).title,
+        description: bundlePresentation(row).description,
+        data_points: bundlePresentation(row).dataPoints,
         contacts_count: row.participant_count ?? 0,
       })) as MarketplaceBundle[];
     },
