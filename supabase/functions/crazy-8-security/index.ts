@@ -231,12 +231,20 @@ async function mirror(db: any) {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const anon = createClient(url, anonKey, { auth: { persistSession: false } });
   const probes: { probe: string; blocked: boolean }[] = [];
-  for (const t of PROTECTED_TABLES) {
-    log(`MIRROR.read.${t}`, "START");
-    const { data, error } = await anon.from(t).select("*").limit(1);
-    probes.push({ probe: `signed_out_read_${t}`, blocked: !!error || !(data ?? []).length });
-    log(`MIRROR.read.${t}`, "END");
+  log("MIRROR.read_exposure", "START");
+  try {
+    const { data, error } = await db.rpc("mirror_anon_table_exposure", { _tables: PROTECTED_TABLES });
+    if (error) throw error;
+    const seen = new Map((data ?? []).map((r: any) => [r.table_name, !!r.blocked]));
+    for (const t of PROTECTED_TABLES) probes.push({ probe: `signed_out_read_${t}`, blocked: seen.has(t) ? seen.get(t)! : true });
+  } catch (err) {
+    logErr("MIRROR.read_exposure", err);
+    for (const t of PROTECTED_TABLES) {
+      const { data, error } = await anon.from(t).select("*").limit(1);
+      probes.push({ probe: `signed_out_read_${t}`, blocked: !!error || !(data ?? []).length });
+    }
   }
+  log("MIRROR.read_exposure", "END");
   const http = async (name: string, path: string, headers: Record<string, string>, expect: number[]) => {
     log(`MIRROR.${name}`, "START");
     try {
