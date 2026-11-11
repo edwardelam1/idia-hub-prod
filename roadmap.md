@@ -1,5 +1,11 @@
 # Roadmap
 
+## Bundle access and buyer-friendly catalog
+- [ ] Restore canonical database bundle lookup and receipt-authorized real record viewing.
+- [ ] Prevent invalid listings and preserve bundle identity across refreshes and archival.
+- [ ] Replace technical titles and inflated descriptions with factual measurement names at publication and in existing listings.
+- [ ] Run focused regression checks; signed-in purchase verification depends on an available account session.
+
 ## Trading Desk overview and bundle filters
 - [x] Replace disconnected overview metrics with compact live database inventory, catalog, account traffic and receipt summaries.
 - [x] Remove the duplicate All Time filter from AI Bundles, preserving an unfiltered default.
