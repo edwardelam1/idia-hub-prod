@@ -131,6 +131,8 @@ const Index = () => {
         <Route path="/best-friend" element={<BestFriendPage />} />
         <Route path="/teams" element={<TeamManagement />} />
         <Route path="/billing" element={<BillingCredits />} />
+        <Route path="/subscription" element={<Navigate to="/billing" replace />} />
+        <Route path="/subscriptions" element={<Navigate to="/billing" replace />} />
         <Route path="/compliance" element={<ComplianceDashboard />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/my-team" element={<div>My Team (Coming Soon)</div>} />
