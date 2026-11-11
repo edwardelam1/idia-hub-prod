@@ -32,7 +32,7 @@ export default function VultureIngestionPanel({ rate, businessName }: Props) {
           <span className="truncate text-muted-foreground">
             {businessName ? `${businessName} rate` : "Platform rate"}
           </span>
-          <span className="shrink-0 font-semibold text-foreground">{rate.toFixed(2)} CR / intake batch</span>
+          <span className="shrink-0 font-semibold text-foreground">{rate.toFixed(2)} credits / intake batch</span>
         </div>
       )}
       {/* Airlock banner — title always visible, protocol specs expand on demand */}

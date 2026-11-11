@@ -1,9 +1,10 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { ShoppingCart, Trash2, Coins, Plus, Minus, Loader2, AlertTriangle } from 'lucide-react';
+import { ShoppingCart, Trash2, Plus, Minus, Loader2, AlertTriangle } from 'lucide-react';
 import { CartItem } from '@/types/marketplace';
 import { supabase } from '@/integrations/supabase/client';
 import { useCreditCheck } from '@/hooks/useCreditCheck';
@@ -208,7 +209,7 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
                               </Button>
                             </div>
                             <div className="flex items-center font-semibold">
-                              <Coins className="mr-1 h-3 w-3 text-primary" />
+                              <SynapseCreditIcon className="mr-1 h-3 w-3 text-primary" />
                               {(price * (item.quantity || 1)).toLocaleString()}
                             </div>
                           </div>
@@ -225,14 +226,14 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
                       <div className="flex justify-between">
                         <span className="text-sm">Your Credits:</span>
                         <div className="flex items-center">
-                          <Coins className="mr-1 h-3 w-3 text-primary" />
+                          <SynapseCreditIcon className="mr-1 h-3 w-3 text-primary" />
                           {userCredits.toLocaleString()}
                         </div>
                       </div>
                       <div className="flex justify-between font-semibold">
                         <span>Total Cost:</span>
                         <div className="flex items-center">
-                          <Coins className="mr-1 h-4 w-4 text-primary" />
+                          <SynapseCreditIcon className="mr-1 h-4 w-4 text-primary" />
                           {quoteState === 'quoting' ? '...' : quotedTotal.toLocaleString()}
                         </div>
                       </div>
@@ -260,7 +261,7 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
                     ) : !canAfford ? (
                       'Insufficient Credits'
                     ) : (
-                      `Confirm Purchase (${quotedTotal.toLocaleString()} CRD)`
+                      `Confirm Purchase (${quotedTotal.toLocaleString()} credits)`
                     )}
                   </Button>
                   <Button variant="outline" onClick={clearCart} className="w-full">
@@ -279,7 +280,7 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
           trigger={<span />}
           defaultOpen={true}
           onOpenChange={(open) => { if (!open) dismissTopUp(); }}
-          insufficientWarning={`You need ${shortfall.toLocaleString()} more CRD to complete this action.`}
+          insufficientWarning={`You need ${shortfall.toLocaleString()} more credits to complete this action.`}
         />
       )}
     </>

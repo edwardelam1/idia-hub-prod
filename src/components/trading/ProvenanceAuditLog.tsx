@@ -410,7 +410,7 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                     </div>
                     <div className="shrink-0 text-right">
                       <span className="font-mono text-xs font-semibold text-primary">
-                        {spend !== null ? `${formatCharge(spend)} CR` : "No ledger entry"}
+                        {spend !== null ? `${formatCharge(spend)} credits` : "No ledger entry"}
                       </span>
                       {feeBreakdown(log) && (
                         <p className="font-mono text-[9px] text-muted-foreground">{feeBreakdown(log)}</p>
@@ -597,7 +597,7 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                         {spend !== null ? (
                           <>
                             <span className="font-mono text-primary bg-primary/10 px-2 py-1 rounded text-xs">
-                              {formatCharge(spend)} CR
+                              {formatCharge(spend)} <span className="text-[0.7em] font-normal opacity-80">credits</span>
                             </span>
                             {feeBreakdown(log) && (
                               <p className="mt-1 font-mono text-[10px] text-muted-foreground">

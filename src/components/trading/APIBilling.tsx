@@ -1,6 +1,7 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Coins, TrendingUp, CreditCard, TrendingDown } from "lucide-react";
+import { TrendingUp, CreditCard, TrendingDown } from "lucide-react";
 import { useBillingData } from "@/hooks/useBillingData";
 import { useSynapseCredits } from "@/contexts/SynapseCreditsContext";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,7 @@ export const APIBilling = () => {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Coins className="h-5 w-5 text-primary" />
+          <SynapseCreditIcon className="h-5 w-5 text-primary" />
           Synapse Credit Consumption
         </CardTitle>
         <CardDescription>
@@ -92,7 +93,7 @@ export const APIBilling = () => {
                 <div className={`text-2xl font-bold font-mono ${burnColor}`}>
                   {dailyBurn.toFixed(2)}
                 </div>
-                <p className="text-xs text-muted-foreground">CR / day</p>
+                <p className="text-xs text-muted-foreground">credits / day</p>
               </div>
             </div>
           )}

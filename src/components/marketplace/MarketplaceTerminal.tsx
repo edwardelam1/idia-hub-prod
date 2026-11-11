@@ -283,7 +283,7 @@ const MarketplaceTerminalImpl = ({
         <div className="flex shrink-0 items-center gap-1.5 px-2 py-1 rounded-md bg-muted text-muted-foreground">
           <Database className="w-3 h-3" />
           <span className="text-[11px] font-mono font-medium">
-            {liveBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} CRD
+            {liveBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} <span className="text-[0.7em] font-normal opacity-80">credits</span>
           </span>
         </div>
       </div>
@@ -383,7 +383,7 @@ const MarketplaceTerminalImpl = ({
                     <CheckCircle2 className="w-3 h-3 shrink-0" />
                     <span className="truncate">
                       <span className="hidden sm:inline">Est. Cost: </span>
-                      {estimatedCost.toFixed(2)} CRD
+                      {estimatedCost.toFixed(2)} <span className="text-[0.7em] font-normal opacity-80">credits</span>
                     </span>
                   </span>
                 ) : (

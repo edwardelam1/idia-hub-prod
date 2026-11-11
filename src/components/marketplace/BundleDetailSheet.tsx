@@ -1,8 +1,9 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Coins, Database, Users, Clock, Info, Copy, Check } from "lucide-react";
+import { Database, Users, Clock, Info, Copy, Check } from "lucide-react";
 import { getFreshness, relativeTime, windowLabel, windowShort } from "@/lib/bundle-freshness";
 
 interface BundleDetailSheetProps {
@@ -28,7 +29,7 @@ function buildBundleText(bundle: any, freshness: ReturnType<typeof getFreshness>
   lines.push("## Snapshot");
   lines.push(`Records: ${Number(bundle.records ?? 0).toLocaleString()}`);
   lines.push(`Contributors: ${Number(bundle.contributors ?? 0).toLocaleString()}`);
-  lines.push(`Price: ${bundle.price} CR`);
+  lines.push(`Price: ${bundle.price} credits`);
   lines.push(`Version: ${bundle.version ?? 1}`);
   lines.push("");
   lines.push("## Provenance");
@@ -127,8 +128,8 @@ const BundleDetailSheet = ({ bundle }: BundleDetailSheetProps) => {
               <span className="tabular-nums">{Number(bundle.contributors ?? 0).toLocaleString()} contributors</span>
             </div>
             <div className="flex items-center gap-2">
-              <Coins className="h-4 w-4 text-muted-foreground" />
-              <span className="tabular-nums">{bundle.price} CR</span>
+              <SynapseCreditIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="tabular-nums">{bundle.price} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
             </div>
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
