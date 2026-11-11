@@ -1,6 +1,6 @@
 // Quote Bundle — server-side authority on what a cart line costs.
 // The client may display a price; this is the price that gets charged.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { priceSelection } from "../_shared/stream-pricing.ts";
 
 const corsHeaders = {

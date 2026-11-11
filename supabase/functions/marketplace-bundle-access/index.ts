@@ -1,6 +1,6 @@
 // Marketplace Bundle Access — Live egress via synapse-controller (no simulation).
 // Mirrors Best Friend AI's receipt transmission pattern.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { priceSelection } from "../_shared/stream-pricing.ts";
 
 const corsHeaders = {
