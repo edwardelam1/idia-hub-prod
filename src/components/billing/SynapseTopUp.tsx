@@ -277,7 +277,7 @@ const SynapseTopUp = () => {
     <div className="max-w-4xl mx-auto p-6">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Zap className="w-6 h-6 text-primary" />
+          <SynapseCreditIcon className="w-6 h-6" />
           Purchase Synapse Credits
         </h1>
         <p className="text-muted-foreground mt-2">
@@ -323,13 +323,13 @@ const SynapseTopUp = () => {
                       <div className="flex items-center gap-3">
                         <span className="text-foreground font-semibold">{tier.label}</span>
                         <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full border">
-                          ${tier.rate.toFixed(2)}/CR
+                          ${tier.rate.toFixed(2)}/<span className="text-[0.8em]">credit</span>
                         </span>
                       </div>
                       <p className="text-sm text-muted-foreground">{tier.description}</p>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold font-mono">{formatCredits(tier.crd)}</div>
+                      <div className="text-2xl font-bold font-mono flex items-center justify-end"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(tier.crd)} <span className="text-[0.7em] font-normal opacity-80">credits</span></div>
                       <div className="text-sm text-muted-foreground">${usdCost.toFixed(2)} USD</div>
                     </div>
                   </div>
@@ -354,7 +354,7 @@ const SynapseTopUp = () => {
               </div>
               {alacarteValid && (
                 <p className="text-sm text-emerald-400">
-                  Yield: <span className="font-bold">{formatCredits(alacarteCredits)}</span>
+                  Yield: <span className="font-bold"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(alacarteCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
                 </p>
               )}
             </div>
@@ -511,7 +511,7 @@ const SynapseTopUp = () => {
               <h2 className="text-sm font-semibold text-muted-foreground uppercase mb-6">Execution Summary</h2>
               <div className="flex justify-between text-sm mb-4">
                 <span className="text-muted-foreground">Credits to Add</span>
-                <span className="text-emerald-400">+{formatCredits(displayCredits)}</span>
+                <span className="text-emerald-400 flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+{formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
               </div>
               <div className="pt-6 border-t flex justify-between items-end mb-6">
                 <span className="font-medium">Total Due</span>

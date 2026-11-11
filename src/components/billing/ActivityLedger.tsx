@@ -227,7 +227,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Base Unit Price:</span>
                         <span className="font-mono text-primary">
-                          {tx.credits ? `$${Math.abs(tx.amount / tx.credits).toFixed(4)}/CR` : "—"}
+                          {tx.credits ? `$${Math.abs(tx.amount / tx.credits).toFixed(4)}/credit` : "—"}
                         </span>
                       </div>
                       <div className="flex justify-between text-xs">

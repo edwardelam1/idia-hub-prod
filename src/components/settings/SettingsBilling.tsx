@@ -1,3 +1,4 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,7 +101,7 @@ const BusinessBilling = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Coins className="h-5 w-5 text-primary" />
+            <SynapseCreditIcon className="h-5 w-5" />
             Synapse Credit Ledger
           </CardTitle>
           <CardDescription>Real-time credit balance · Secure FBO account at Airwallex</CardDescription>
@@ -125,7 +126,7 @@ const BusinessBilling = () => {
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
                   {formatCredits(dailyBurn)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">CR / day</p>
+                <p className="text-xs text-muted-foreground mt-1">credits / day</p>
               </CardContent>
             </Card>
             <Card className="border-border/50">
