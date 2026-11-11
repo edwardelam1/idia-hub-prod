@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ExternalLink, Coins, DollarSign, AlertTriangle, Loader2 } from "lucide-react";
+import { ExternalLink, AlertTriangle, Loader2 } from "lucide-react";
+import { IdiaTokenIcon, UsdcIcon } from "@/components/brand/TokenIcons";
 import { Badge } from "@/components/ui/badge";
 
 const TX_HASH_RE = /^0x[a-fA-F0-9]{64}$/;
@@ -93,11 +94,7 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
         <div className="rounded-lg border divide-y">
           {settled.map((r) => (
             <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs">
-              {r.asset === "IDIA" ? (
-                <Coins className="h-3.5 w-3.5 text-purple-500 shrink-0" />
-              ) : (
-                <DollarSign className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-              )}
+              {r.asset === "IDIA" ? <IdiaTokenIcon className="h-4 w-4" /> : <UsdcIcon className="h-4 w-4" />}
               <a
                 href={basescanTxUrl(r.hash!)}
                 target="_blank"
@@ -109,7 +106,7 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
               </a>
               <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0" />
               <span className="ml-auto font-mono tabular-nums">
-                {Math.abs(r.amount).toFixed(4)} {r.asset}
+                {Math.abs(r.amount).toFixed(4)} <span className="text-[0.8em] opacity-80">{r.asset}</span>
               </span>
               <Badge
                 variant="outline"
@@ -121,11 +118,14 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
           ))}
           {pending.map((r) => (
             <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              {r.asset === "IDIA" ? <IdiaTokenIcon className="h-4 w-4" /> : <UsdcIcon className="h-4 w-4" />}
+              <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
               <span className="truncate">
-                {r.status === "pending_wallet" ? "Awaiting wallet" : "No on-chain hash"} · {r.asset}
+                {r.status === "pending_wallet" ? "Awaiting wallet" : "Awaiting on-chain transfer"}
               </span>
-              <span className="ml-auto font-mono tabular-nums">{Math.abs(r.amount).toFixed(4)}</span>
+              <span className="ml-auto font-mono tabular-nums">
+                {Math.abs(r.amount).toFixed(4)} <span className="text-[0.8em] opacity-80">{r.asset}</span>
+              </span>
               <Badge variant="outline" className="text-[9px] capitalize text-amber-500 border-amber-500/40">
                 {r.status}
               </Badge>
