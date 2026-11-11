@@ -232,7 +232,7 @@ const EarningsSettlement = () => {
         {/* ============================ TRADFI ============================ */}
         <TabsContent value="tradfi" className="space-y-6 mt-0">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 bg-card border border-border rounded-2xl p-8 flex flex-col justify-between shadow-xl">
+            <div className="md:col-span-2 bg-card border border-border rounded-2xl p-5 sm:p-8 flex flex-col justify-between shadow-xl min-w-0">
               <div>
                 <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">
                   Available for Settlement
@@ -260,7 +260,7 @@ const EarningsSettlement = () => {
                 </div>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-border flex flex-col sm:flex-row gap-4">
+              <div className="mt-6 pt-6 sm:mt-8 sm:pt-8 border-t border-border flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <button
                   onClick={handleInitiateSettlement}
                   disabled={isSettling || !earningsData || earningsData.available_balance <= 0}
@@ -326,16 +326,16 @@ const EarningsSettlement = () => {
         {/* ============================= DEFI ============================= */}
         <TabsContent value="defi" className="space-y-6 mt-0">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 bg-card border border-border rounded-2xl p-8 flex flex-col justify-between shadow-xl">
+            <div className="md:col-span-2 bg-card border border-border rounded-2xl p-5 sm:p-8 flex flex-col justify-between shadow-xl min-w-0">
               <div>
                 <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">
                   On-Chain USDC Balance
                 </span>
-                <div className="text-5xl font-mono font-bold text-foreground mt-2 flex items-center gap-3">
+                <div className="text-3xl sm:text-5xl font-mono font-bold text-foreground mt-2 flex items-center gap-2 sm:gap-3 break-all">
                   {walletLoading && balance.usdc_balance === null ? (
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   ) : (
-                    <><UsdcIcon className="w-9 h-9" />${(balance.usdc_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</>
+                    <><UsdcIcon className="w-7 h-7 sm:w-9 sm:h-9 shrink-0" />${(balance.usdc_balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</>
                   )}
                 </div>
                 <div className="flex items-center gap-6 mt-6">
@@ -355,7 +355,7 @@ const EarningsSettlement = () => {
                 </div>
               </div>
 
-              <div className="mt-8 pt-8 border-t border-border flex flex-col sm:flex-row gap-4">
+              <div className="mt-6 pt-6 sm:mt-8 sm:pt-8 border-t border-border flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <button
                   onClick={handleLaunchMetaMask}
                   disabled={isConnecting}
