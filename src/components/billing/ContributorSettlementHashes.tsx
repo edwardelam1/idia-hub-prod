@@ -75,11 +75,11 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
         <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
           Contributor Settlements ({rows.length})
         </h4>
-        <span className="text-[10px] font-mono text-muted-foreground">{referenceId}</span>
+        <span className="text-[10px] font-mono text-muted-foreground truncate max-w-full">{referenceId}</span>
       </div>
 
       {isLoading ? (
@@ -93,13 +93,13 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
       ) : (
         <div className="rounded-lg border divide-y">
           {settled.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs">
+            <div key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs">
               {r.asset === "IDIA" ? <IdiaTokenIcon className="h-4 w-4" /> : <UsdcIcon className="h-4 w-4" />}
               <a
                 href={basescanTxUrl(r.hash!)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-primary hover:underline truncate"
+                className="font-mono text-primary hover:underline truncate min-w-0"
                 title={r.hash!}
               >
                 {r.hash!.slice(0, 10)}…{r.hash!.slice(-8)}
@@ -117,7 +117,7 @@ const ContributorSettlementHashes = ({ referenceId, className }: Props) => {
             </div>
           ))}
           {pending.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+            <div key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs text-muted-foreground">
               {r.asset === "IDIA" ? <IdiaTokenIcon className="h-4 w-4" /> : <UsdcIcon className="h-4 w-4" />}
               <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />
               <span className="truncate">

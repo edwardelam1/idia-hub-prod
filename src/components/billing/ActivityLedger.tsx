@@ -112,7 +112,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
       </CardHeader>
       <CardContent className="px-0">
         <div className="rounded-xl border bg-card overflow-hidden">
-          <div className="grid grid-cols-12 bg-muted/50 p-4 text-xs font-bold uppercase tracking-widest text-muted-foreground border-b">
+          <div className="hidden md:grid grid-cols-12 bg-muted/50 p-4 text-xs font-bold uppercase tracking-widest text-muted-foreground border-b">
             <div className="col-span-1">Status</div>
             <div className="col-span-4">Transaction / Method</div>
             <div className="col-span-3">Type</div>
@@ -121,9 +121,9 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
           </div>
 
           {isLoading ? (
-            <div className="p-12 text-center text-muted-foreground text-sm">Loading ledger…</div>
+            <div className="p-8 md:p-12 text-center text-muted-foreground text-sm">Loading ledger…</div>
           ) : rows.length === 0 ? (
-            <div className="p-12 text-center text-muted-foreground">
+            <div className="p-8 md:p-12 text-center text-muted-foreground">
               <History className="h-12 w-12 mx-auto mb-4 opacity-10" />
               <p>
                 No {rail === "defi" ? "on-chain" : "fiat-rail"} settlement activity recorded for this account.
@@ -132,10 +132,39 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
           ) : (
             rows.map((tx: any) => (
               <div key={tx.id} className="border-b last:border-none">
-                <div
-                  className="grid grid-cols-12 p-4 items-center hover:bg-muted/30 cursor-pointer transition-colors"
+                <button
+                  type="button"
+                  className="w-full text-left p-3 md:p-4 hover:bg-muted/30 transition-colors"
                   onClick={() => toggleExpand(tx.id)}
                 >
+                  {/* Mobile */}
+                  <div className="md:hidden flex items-start gap-3">
+                    <div className="p-2 bg-primary/10 rounded-lg shrink-0">
+                      {rail === "defi" ? <UsdcIcon className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium leading-snug line-clamp-2 break-words">{tx.reference || "Purchase Intent"}</p>
+                        {tx.isDebit ? <ArrowDownCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" /> : <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                        <span className="font-mono">{new Date(tx.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
+                        <Badge variant="outline" className="text-[9px] px-1.5 py-0 capitalize bg-background">{tx.routing || "Direct"}</Badge>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className={`inline-flex items-center gap-1 text-sm font-bold font-mono tabular-nums ${tx.isDebit ? "text-rose-500" : ""}`}>
+                          <SynapseCreditIcon className="h-3.5 w-3.5" />{tx.isDebit ? "" : "+"}{formatCredits(tx.credits)}
+                          <span className="text-[0.7em] font-normal opacity-80">credits</span>
+                        </span>
+                        <span className="flex items-center gap-1 text-xs font-mono text-muted-foreground tabular-nums">
+                          {tx.isDebit ? "-" : ""}${Math.abs(Number(tx.amount)).toFixed(2)}
+                          {expandedTx === tx.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Desktop */}
+                  <div className="hidden md:grid grid-cols-12 items-center">
                   <div className="col-span-1">
                     {tx.isDebit ? (
                       <ArrowDownCircle className="h-5 w-5 text-rose-500" />
@@ -143,12 +172,12 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                       <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                     )}
                   </div>
-                  <div className="col-span-4 flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="col-span-4 flex items-center gap-3 min-w-0">
+                    <div className="p-2 bg-primary/10 rounded-lg shrink-0">
                       {rail === "defi" ? <UsdcIcon className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
                     </div>
-                    <div>
-                      <div className="font-medium text-sm">{tx.reference || "Purchase Intent"}</div>
+                    <div className="min-w-0">
+                      <div className="font-medium text-sm truncate">{tx.reference || "Purchase Intent"}</div>
                       <div className="text-[10px] text-muted-foreground font-mono">
                         {new Date(tx.created_at).toLocaleString()}
                       </div>
@@ -173,16 +202,17 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                       <ChevronDown className="h-4 w-4 ml-auto text-muted-foreground" />
                     )}
                   </div>
-                </div>
+                  </div>
+                </button>
 
                 {expandedTx === tx.id && (
                   <>
                   {tx.reference_id && (
-                    <div className="px-4 md:px-14 pb-4">
+                    <div className="px-3 md:px-14 pb-3">
                       <ContributorSettlementHashes referenceId={tx.reference_id} />
                     </div>
                   )}
-                  <div className="px-14 pb-6 pt-2 grid grid-cols-1 md:grid-cols-2 gap-8 animate-in slide-in-from-top-2">
+                  <div className="px-3 md:px-14 pb-4 md:pb-6 pt-1 md:pt-2 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 animate-in slide-in-from-top-2">
                     <div className="space-y-4">
                       <div>
                         <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">
@@ -236,7 +266,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
                       </div>
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Compliance ID:</span>
-                        <span className="font-mono">{tx.id.slice(0, 13)}</span>
+                        <span className="font-mono truncate ml-2">{tx.id.slice(0, 13)}</span>
                       </div>
                       <Button
                         size="sm"
