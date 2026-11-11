@@ -1,10 +1,12 @@
 # Roadmap
 
 ## Bundle access and buyer-friendly catalog
-- [ ] Restore canonical database bundle lookup and receipt-authorized real record viewing.
-- [ ] Prevent invalid listings and preserve bundle identity across refreshes and archival.
-- [ ] Replace technical titles and inflated descriptions with factual measurement names at publication and in existing listings.
-- [ ] Run focused regression checks; signed-in purchase verification depends on an available account session.
+- [x] Restore canonical database bundle lookup and receipt-authorized real measurement viewing for health, lifestyle and vehicle sources.
+- [x] Prevent invalid listings and preserve bundle identity across refreshes and archival; forbid hard deletion and duplicate active category/window listings.
+- [x] Replace technical titles and inflated descriptions with factual measurement names at publication and in existing listings.
+- [x] Four receipt/privacy regressions passed; deployed unauthorized reads return 401; latest build passes.
+- [ ] Verify signed-in purchase and mobile dataset viewing — external unmanaged authentication has no available test session.
+- [ ] Business measurement viewer — existing business source lacks the ACA hash linkage required for safe receipt-scoped reads; blocked on source lineage availability.
 
 ## Trading Desk overview and bundle filters
 - [x] Replace disconnected overview metrics with compact live database inventory, catalog, account traffic and receipt summaries.
