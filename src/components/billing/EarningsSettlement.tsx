@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   Wallet,
-  Coins,
   ExternalLink,
   RefreshCw,
 } from "lucide-react";
