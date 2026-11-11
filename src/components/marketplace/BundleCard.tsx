@@ -1,9 +1,10 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Coins, Users, Database, Loader2, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users, Database, Loader2, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import AlaCarteModal from './AlaCarteModal';
 import BundleDetailSheet from './BundleDetailSheet';
 import { supabase } from '@/integrations/supabase/client';
@@ -56,7 +57,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success(`Liability Shield receipt issued (${data.fee_cr} CR burned).`);
+      toast.success(`Liability Shield receipt issued (${data.fee_cr} credits burned).`);
       await refreshBalance();
       navigate(`/data-viewer/${bundle.bundle_id ?? bundle.id}?ref=${encodeURIComponent(data.reference_id)}`);
     } catch (err: any) {
@@ -118,7 +119,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
                     <span className="px-0.5">{Number(bundle.records ?? 0).toLocaleString()} records</span>
                   </span>
                   <span className="ml-auto flex shrink-0 items-center text-sm font-semibold text-purple-600 tabular-nums">
-                    <Coins className="mr-1 h-3.5 w-3.5" />
+                    <SynapseCreditIcon className="mr-1 h-3.5 w-3.5" />
                     {bundle.price}
                   </span>
                 </span>
@@ -146,7 +147,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
               </div>
             </div>
             <div className="flex shrink-0 items-center font-semibold text-purple-600 tabular-nums">
-              <Coins className="mr-1 h-3.5 w-3.5" />
+              <SynapseCreditIcon className="mr-1 h-3.5 w-3.5" />
               {bundle.price}
             </div>
           </div>

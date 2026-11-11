@@ -1,3 +1,4 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { Filter, Lock, Zap, Coins } from 'lucide-react';
+import { Filter, Lock, Zap } from 'lucide-react';
 import { useDynamicFilters } from '@/hooks/useDynamicFilters';
 import { useMarketplaceBundles } from '@/hooks/useMarketplaceBundles';
 
@@ -382,7 +383,7 @@ const FilterModal = ({ userRole, onApplyFilters, currentFilters, bundleCategory,
               {!hasEnterprise && <Lock className="h-4 w-4 text-gray-400" />}
               {hasEnterprise && (
                 <div className="flex items-center text-purple-600 text-sm">
-                  <Coins className="mr-1 h-4 w-4" />
+                  <SynapseCreditIcon className="mr-1 h-4 w-4" />
                   Advanced filtering - 50 credits per search
                 </div>
               )}

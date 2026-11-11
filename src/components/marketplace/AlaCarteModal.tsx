@@ -1,10 +1,11 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { ShoppingCart, Coins, Plus, Database } from 'lucide-react';
+import { ShoppingCart, Plus, Database } from 'lucide-react';
 import { priceStreams } from '@/lib/bundle-stream-pricing';
 import SynapsePurchaseModal from '@/components/billing/SynapsePurchaseModal';
 import { windowLabel } from '@/lib/bundle-freshness';
@@ -118,12 +119,12 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
                       {chosen.length} of {streams.length} streams · {totalRecords.toLocaleString()} records
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Your balance: {userCredits.toLocaleString()} CR
+                      Your balance: {userCredits.toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span>
                     </p>
                   </div>
                   <div className="text-right">
                     <div className="flex items-center justify-end text-lg font-semibold">
-                      <Coins className="mr-1 h-4 w-4 text-purple-600" />
+                      <SynapseCreditIcon className="mr-1 h-4 w-4 text-purple-600" />
                       {totalCost.toLocaleString()}
                     </div>
                     <p className={`text-xs ${canAfford ? 'text-emerald-600' : 'text-destructive'}`}>
@@ -142,7 +143,7 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
                   {allSelected ? 'Clear all' : 'Select all'}
                 </Button>
                 <span className="text-xs text-muted-foreground">
-                  Full dataset: {bundlePrice.toLocaleString()} CR
+                  Full dataset: {bundlePrice.toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span>
                 </span>
               </div>
 
@@ -166,10 +167,10 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
                         </label>
                         <div className="text-right shrink-0">
                           <div className="flex items-center font-semibold text-sm">
-                            <Coins className="mr-1 h-3 w-3 text-purple-600" />
+                            <SynapseCreditIcon className="mr-1 h-3 w-3 text-purple-600" />
                             {s.price.toLocaleString()}
                           </div>
-                          <p className="text-[10px] text-muted-foreground">CR</p>
+                          <p className="text-[10px] text-muted-foreground">credits</p>
                         </div>
                       </CardContent>
                     </Card>
@@ -194,13 +195,13 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
                       setTopUpOpen(true);
                     }}
                   >
-                    <Coins className="mr-2 h-4 w-4" />
+                    <SynapseCreditIcon className="mr-2 h-4 w-4" />
                     Top up credits
                   </Button>
                 ) : (
                   <Button onClick={handleAddToCart} disabled={chosen.length === 0}>
                     <ShoppingCart className="mr-2 h-4 w-4" />
-                    Add to Cart ({totalCost.toLocaleString()} CR)
+                    Add to Cart ({totalCost.toLocaleString()} credits)
                   </Button>
                 )}
               </div>
@@ -216,7 +217,7 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
           onOpenChange={(isOpen) => {
             if (!isOpen) setTopUpOpen(false);
           }}
-          insufficientWarning={`You need ${Math.max(0, totalCost - userCredits).toLocaleString()} more CR for this selection.`}
+          insufficientWarning={`You need ${Math.max(0, totalCost - userCredits).toLocaleString()} more credits for this selection.`}
         />
       )}
     </>

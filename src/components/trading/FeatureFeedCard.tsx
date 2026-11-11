@@ -35,7 +35,7 @@ export default function FeatureFeedCard({ feed }: { feed: FeatureFeed }) {
       <div className="flex flex-wrap gap-2 items-center text-xs text-muted-foreground">
         <Badge variant="outline">{f.status}</Badge><span>{f.received} live packets</span><span>{f.latency === null ? "—" : `${f.latency} ms`} delivery</span>
       </div>
-      {f.session && <p className="text-xs text-muted-foreground">{f.session.credits_charged.toFixed(2)} CR · ends {new Date(f.session.expires_at).toLocaleTimeString()} · no automatic renewal</p>}
+      {f.session && <p className="text-xs text-muted-foreground">{f.session.credits_charged.toFixed(2)} credits · ends {new Date(f.session.expires_at).toLocaleTimeString()} · no automatic renewal</p>}
       {f.error && <p role="alert" className="text-sm text-destructive">{f.error}</p>}
       <div className="flex items-center gap-1">
         <code className="text-[10px] text-muted-foreground flex-1 min-w-0 truncate">{feed.topic}</code>
@@ -51,7 +51,7 @@ export default function FeatureFeedCard({ feed }: { feed: FeatureFeed }) {
         </div>)}
       </div>
     </CardContent>
-    <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Start {feed.name}?</DialogTitle><DialogDescription>5.00 CR for one topic for one hour, equally for Analyst, Professional and Enterprise. An active eligible subscription is required. Reconnecting before expiry does not charge again. Stopping does not refund or renew access. Existing sessions retain their recorded charge.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setConfirm(false)}>Cancel</Button><Button onClick={()=>{setConfirm(false); void f.connect();}}>Start · 5.00 CR</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Start {feed.name}?</DialogTitle><DialogDescription>5.00 credits for one topic for one hour, equally for Analyst, Professional and Enterprise. An active eligible subscription is required. Reconnecting before expiry does not charge again. Stopping does not refund or renew access. Existing sessions retain their recorded charge.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setConfirm(false)}>Cancel</Button><Button onClick={()=>{setConfirm(false); void f.connect();}}>Start · 5.00 credits</Button></DialogFooter></DialogContent></Dialog>
     <Dialog open={inspect} onOpenChange={setInspect}><DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>Packet #{latest?.id}</DialogTitle><DialogDescription>Source aggregates are not on-chain consent proofs. Shared data counts require explicit consent and at least ten contributors.</DialogDescription></DialogHeader><pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(latest?.payload,null,2)}</pre></DialogContent></Dialog>
   </Card>;
 }

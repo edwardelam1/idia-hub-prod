@@ -49,13 +49,13 @@ export const APIEndpoints = () => {
     <div className="space-y-4 min-w-0">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <Badge variant="outline">Tier: {subscriptionTier ?? "Unverified"}</Badge>
-        <Badge variant="outline">{credits.toLocaleString(undefined, { maximumFractionDigits: 2 })} CR</Badge>
+        <Badge variant="outline">{credits.toLocaleString(undefined, { maximumFractionDigits: 2 })} <span className="text-[0.7em] font-normal opacity-80">credits</span></Badge>
       </div>
       <MarketplaceConsumptionGuide />
       <ProtocolApiReference />
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">REST Code Examples · 0 CR pre-flight</CardTitle>
+          <CardTitle className="text-base">REST Code Examples · 0 credits pre-flight</CardTitle>
           <CardDescription>Provision status returns live service rates and balance without deducting credits. Keep your API key server-side.</CardDescription>
         </CardHeader>
         <CardContent>

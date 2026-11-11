@@ -1,4 +1,5 @@
-import { Coins, RefreshCw } from 'lucide-react';
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -59,7 +60,7 @@ const MarketplaceHeader = ({ userCredits, isMobile, isTablet, userRole }: Market
           </Button>
         )}
         <div className="flex items-center gap-1">
-          <Coins className={`${isMobile || isTablet ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-purple-600`} />
+          <SynapseCreditIcon className={`${isMobile || isTablet ? 'h-3.5 w-3.5' : 'h-4 w-4'} text-purple-600`} />
           <span className={`font-bold text-purple-600 ${isMobile || isTablet ? 'text-sm' : ''}`}>
             {userCredits.toLocaleString()}
           </span>

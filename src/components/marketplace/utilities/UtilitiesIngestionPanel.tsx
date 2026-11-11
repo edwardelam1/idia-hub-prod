@@ -169,7 +169,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         console.warn(`[VERIFICATION_SETTLE_INSUFFICIENT] shortfall=${data.shortfall}`);
         toast({
           title: "Not enough credits",
-          description: `You need ${Number(data.shortfall ?? 0).toFixed(2)} more CR to settle this balance.`,
+          description: `You need ${Number(data.shortfall ?? 0).toFixed(2)} more credits to settle this balance.`,
           variant: "destructive",
         });
         return;
@@ -180,7 +180,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
       console.log(`[VERIFICATION_SETTLE_SUCCESS] charged=${charged} reference=${data?.reference_id}`);
       toast({
         title: "Balance settled",
-        description: `${charged.toFixed(2)} CR deducted for ${data?.events_settled ?? 0} verified identity records.`,
+        description: `${charged.toFixed(2)} credits deducted for ${data?.events_settled ?? 0} verified identity records.`,
       });
 
       const referenceId = data?.reference_id ?? data?.receipt?.reference_id ?? null;
@@ -189,7 +189,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
         void recordActivity({
           source: "marketplace",
           action: "IDENTITY_VERIFICATION_SETTLEMENT",
-          title: `Trust verification balance settled — ${charged.toFixed(2)} CR`,
+          title: `Trust verification balance settled — ${charged.toFixed(2)} credits`,
           input: { events_settled: data?.events_settled ?? 0 },
           result: { reference_id: referenceId, amount_charged: charged },
           recordsConsumed: Number(data?.events_settled ?? 0),
@@ -376,7 +376,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
             </p>
             {rate != null && (
               <p className="text-[10px] font-medium text-foreground sm:text-xs">
-                {businessName ? `${businessName} rate` : "Platform rate"}: {rate.toFixed(2)} CR per verified record
+                {businessName ? `${businessName} rate` : "Platform rate"}: {rate.toFixed(2)} credits per verified record
               </p>
             )}
           </div>
@@ -607,18 +607,18 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
           <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">Amount due</span>
-              <span className="font-semibold text-foreground">{unpaidBalance.toFixed(2)} CR</span>
+              <span className="font-semibold text-foreground">{unpaidBalance.toFixed(2)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">Your balance</span>
-              <span className="font-semibold text-foreground">{availableCredits.toFixed(2)} CR</span>
+              <span className="font-semibold text-foreground">{availableCredits.toFixed(2)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
             </div>
             <div className="flex items-center justify-between gap-3 border-t pt-2">
               <span className="text-muted-foreground">{canCoverBalance ? "Balance after paying" : "Short by"}</span>
               <span className={`font-semibold ${canCoverBalance ? "text-foreground" : "text-destructive"}`}>
                 {canCoverBalance
-                  ? `${(availableCredits - unpaidBalance).toFixed(2)} CR`
-                  : `${(unpaidBalance - availableCredits).toFixed(2)} CR`}
+                  ? `${(availableCredits - unpaidBalance).toFixed(2)} credits`
+                  : `${(unpaidBalance - availableCredits).toFixed(2)} credits`}
               </span>
             </div>
           </div>
@@ -626,7 +626,7 @@ const UtilitiesIngestionPanel = ({ rate, businessName }: UtilitiesIngestionPanel
             {canCoverBalance ? (
               <Button className="w-full gap-2 sm:w-auto" disabled={isSettling} onClick={() => void settleWithCredits()}>
                 <CreditCard className="h-4 w-4" />
-                {isSettling ? "Processing…" : `Pay ${unpaidBalance.toFixed(2)} CR`}
+                {isSettling ? "Processing…" : `Pay ${unpaidBalance.toFixed(2)} credits`}
               </Button>
             ) : (
               <Button
