@@ -198,7 +198,7 @@ const SynapsePurchaseModal = ({
         setNeedsApproval(false);
         setStep("success");
         toast.success("Synapse Hydrated!", {
-          description: `${formatCredits(displayCredits)} added to your operational ledger.`,
+          description: `${formatCredits(displayCredits)} credits added to your operational ledger.`,
         });
         await Promise.all([refreshSynapseBalance(), refreshWalletBalance()]);
         try {
@@ -653,7 +653,7 @@ const SynapsePurchaseModal = ({
               <CheckCircle2 className="w-16 h-16 text-emerald-500" />
               <p className="text-foreground font-bold text-lg">Synapse Hydrated!</p>
               <p className="text-muted-foreground text-sm">
-                {formatCredits(displayCredits)} added to your operational ledger.
+                {formatCredits(displayCredits)} credits added to your operational ledger.
               </p>
             </div>
           )}
