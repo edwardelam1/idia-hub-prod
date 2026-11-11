@@ -12715,6 +12715,47 @@ export type Database = {
         }
         Relationships: []
       }
+      lidd_extraction_events: {
+        Row: {
+          aca_hash_key: string | null
+          citizen_guid: string | null
+          created_at: string | null
+          extraction_timestamp: string | null
+          extractor_id: string | null
+          id: string | null
+          payment_status: string | null
+          synapse_credit_cost: number | null
+        }
+        Insert: {
+          aca_hash_key?: string | null
+          citizen_guid?: string | null
+          created_at?: string | null
+          extraction_timestamp?: string | null
+          extractor_id?: string | null
+          id?: string | null
+          payment_status?: string | null
+          synapse_credit_cost?: number | null
+        }
+        Update: {
+          aca_hash_key?: string | null
+          citizen_guid?: string | null
+          created_at?: string | null
+          extraction_timestamp?: string | null
+          extractor_id?: string | null
+          id?: string | null
+          payment_status?: string | null
+          synapse_credit_cost?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lidd_extraction_events_citizen_guid_fkey"
+            columns: ["citizen_guid"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["platform_guid"]
+          },
+        ]
+      }
       member_wallet_directory: {
         Row: {
           user_id: string | null
@@ -13715,6 +13756,13 @@ export type Database = {
         Returns: string
       }
       mask_owner: { Args: { _id: string }; Returns: string }
+      mirror_anon_table_exposure: {
+        Args: { _tables: string[] }
+        Returns: {
+          blocked: boolean
+          table_name: string
+        }[]
+      }
       process_idia_telemetry: {
         Args: {
           p_credit: number
