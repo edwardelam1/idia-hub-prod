@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
-import { publicRecord, receiptMatches, SAFE_MEASUREMENTS } from '../_shared/bundle-records.ts';
+import { publicRecord, receiptMatches, SAFE_SOURCE_COLUMNS } from '../_shared/bundle-records.ts';
 
 const Input = z.object({
   bundle_id: z.string().uuid().optional(), purchase_id: z.string().uuid().optional(),
@@ -58,9 +58,7 @@ Deno.serve(async req => {
       : root === 'ford' || root === 'vehicle' ? 'staged_ford_data' : null;
     if (!source) return respond({ error: 'This source does not yet provide a safe measurement-only viewer.' }, 422);
     console.info('[PHASE_START: Marketplace.BundleRead.Measurements]');
-    const columns = source === 'staged_health_data' ? ['activity_type', 'created_at', ...SAFE_MEASUREMENTS.slice(0, 25)]
-      : source === 'staged_lifestyle_data' ? ['event_type', 'created_at', 'session_duration']
-      : ['metric_type', 'recorded_at', 'metric_value', 'odometer'];
+    const columns = SAFE_SOURCE_COLUMNS[source];
     const { data: rows, error: recordsError } = page.length ? await admin.from(source).select(columns.join(',')).in('aca_hash_key', page).order('id') : { data: [], error: null };
     if (recordsError) throw recordsError;
     const records = (rows ?? []).map((row: any, index: number) => publicRecord(row, input.offset + index));

@@ -1,6 +1,6 @@
 # Architecture decisions
 
-- Marketplace bundles retain their canonical ID when refreshed or reactivated; buyer-facing copy is derived from actual stream metadata, and purchased measurement reads require an owner-matched egress receipt with an explicit safe-field allowlist so neither archival nor client stubs break access or expose contributor payloads.
+- Marketplace bundles retain their canonical ID when refreshed or reactivated; buyer-facing copy is derived from actual stream metadata, and purchased measurement reads require an owner-matched egress receipt with explicit table-specific safe-field projections (never positional slices of a cross-source list) so neither archival nor client stubs break access or expose contributor payloads.
 
 - Trading Desk overview uses existing set-based staging RPCs and explicit owner-filtered API/receipt queries with Realtime invalidation and 30-second refresh; unavailable values stay unknown rather than showing fabricated activity or compliance claims.
 

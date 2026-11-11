@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Bundle access and buyer-friendly catalog
+- [ ] Correct source-specific dataset projections, run regression tests, deploy and verify the failing receipt's database read.
 - [x] Restore canonical database bundle lookup and receipt-authorized real measurement viewing for health, lifestyle and vehicle sources.
 - [x] Prevent invalid listings and preserve bundle identity across refreshes and archival; forbid hard deletion and duplicate active category/window listings.
 - [x] Replace technical titles and inflated descriptions with factual measurement names at publication and in existing listings.
