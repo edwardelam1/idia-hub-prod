@@ -1,5 +1,21 @@
 import { describe, test, expect } from 'bun:test';
-import { publicRecord, receiptMatches } from './bundle-records';
+import { publicRecord, receiptMatches, SAFE_HEALTH_MEASUREMENTS, SAFE_SOURCE_COLUMNS } from './bundle-records';
+
+describe('Source-specific dataset projections', () => {
+  test('health selects all 22 health measurements without lifestyle or vehicle columns', () => {
+    expect(SAFE_HEALTH_MEASUREMENTS).toHaveLength(22);
+    expect(SAFE_SOURCE_COLUMNS.staged_health_data).toEqual(['activity_type', 'created_at', ...SAFE_HEALTH_MEASUREMENTS]);
+    for (const column of ['session_duration', 'metric_value', 'odometer']) {
+      expect(SAFE_SOURCE_COLUMNS.staged_health_data).not.toContain(column);
+    }
+  });
+  test('lifestyle selects only its safe source columns', () => {
+    expect(SAFE_SOURCE_COLUMNS.staged_lifestyle_data).toEqual(['event_type', 'created_at', 'session_duration']);
+  });
+  test('vehicle selects only its safe source columns', () => {
+    expect(SAFE_SOURCE_COLUMNS.staged_ford_data).toEqual(['metric_type', 'recorded_at', 'metric_value', 'odometer']);
+  });
+});
 
 describe('Purchased measurement privacy', () => {
   test('retains actual measurements but never identifiers or nested payloads', () => {

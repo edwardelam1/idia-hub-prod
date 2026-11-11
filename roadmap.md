@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Bundle access and buyer-friendly catalog
+- [x] Correct source-specific dataset projections; seven tests passed, function deployed, failing receipt's corrected database projection returns real measurements, unauthenticated reads return 401. Signed-in viewer verification remains blocked by external unmanaged authentication.
 - [x] Restore canonical database bundle lookup and receipt-authorized real measurement viewing for health, lifestyle and vehicle sources.
 - [x] Prevent invalid listings and preserve bundle identity across refreshes and archival; forbid hard deletion and duplicate active category/window listings.
 - [x] Replace technical titles and inflated descriptions with factual measurement names at publication and in existing listings.
