@@ -62,7 +62,7 @@ const ENDPOINT_CONTRACTS: Record<
       "Execute a Synapse data query against the Hub. Returns a liability token hash, financial breakdown, and audit envelope.",
     scope: "premium",
     properties: {
-      user_id: { type: "string", description: "Authenticated platform GUID of the requester." },
+      user_id: { type: "string", description: "Authenticated IDIA KEY of the requester." },
       client_id: { type: "string", description: "Caller-generated idempotency / reference id." },
       aca_record_ids: { type: "array", description: "Array of ACA record ids the intent targets." },
       intent_type: { type: "string", description: "Intent label, e.g. API_DOC_PROBE:GET:/v1/...." },
@@ -78,7 +78,7 @@ const ENDPOINT_CONTRACTS: Record<
     description: "Post a circular settlement entry into the Hub append-only ledger.",
     scope: "premium",
     properties: {
-      user_id: { type: "string", description: "Authenticated platform GUID of the requester." },
+      user_id: { type: "string", description: "Authenticated IDIA KEY of the requester." },
       amount: { type: "number", description: "Settlement amount denominated in Synapse Credits (CR)." },
       reference_id: { type: "string", description: "Idempotency reference for the settlement entry." },
       metadata: { type: "object", description: "Optional structured metadata for the ledger event." },
@@ -90,7 +90,7 @@ const ENDPOINT_CONTRACTS: Record<
     description: "Initiate a USDC withdrawal from the Hub custody account to a wallet address.",
     scope: "premium",
     properties: {
-      user_id: { type: "string", description: "Authenticated platform GUID of the requester." },
+      user_id: { type: "string", description: "Authenticated IDIA KEY of the requester." },
       destination_address: { type: "string", description: "EVM destination wallet address (0x…)." },
       amount_usdc: { type: "number", description: "USDC amount to withdraw." },
     },
@@ -101,7 +101,7 @@ const ENDPOINT_CONTRACTS: Record<
     description: "Send a message to the Best Friend assistant and stream a response.",
     scope: "public",
     properties: {
-      user_id: { type: "string", description: "Authenticated platform GUID of the requester." },
+      user_id: { type: "string", description: "Authenticated IDIA KEY of the requester." },
       message: { type: "string", description: "Free-form user message." },
       mode: { type: "string", description: "Optional persona: 'store_clerk' or 'data_scientist'." },
     },

@@ -51,7 +51,7 @@ export const TeamMemberCard = ({ member, onEdit, onToggleStatus }: TeamMemberCar
         <div className="space-y-3">
           {guidShort && (
             <div className="flex items-center text-xs text-muted-foreground font-mono">
-              <Fingerprint className="w-3 h-3 mr-2" />GUID: {guidShort}…
+              <Fingerprint className="w-3 h-3 mr-2" />IDIA KEY: {guidShort}…
             </div>
           )}
           {member.phone && (

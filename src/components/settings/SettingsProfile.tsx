@@ -115,7 +115,7 @@ export const SettingsProfile = () => {
             <div className="space-y-2">
               <Label className="text-muted-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
                 <Fingerprint className="h-3 w-3" />
-                Platform GUID
+                IDIA KEY
               </Label>
               <Input
                 value={
