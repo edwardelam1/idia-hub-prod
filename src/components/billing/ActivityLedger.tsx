@@ -6,17 +6,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  History,
-  CreditCard,
-  Receipt,
-  ArrowDownCircle,
-  FileText,
-  ExternalLink,
-} from "lucide-react";
+import { History, Receipt, ExternalLink, Activity, Clock, Hash, Copy, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { IdiaTokenIcon } from "@/components/brand/TokenIcons";
+import type { ReactNode } from "react";
 import { formatCredits } from "@/lib/utils";
 import ContributorSettlementHashes from "./ContributorSettlementHashes";
 
@@ -42,6 +36,49 @@ const basescanTxUrl = (hash: string) => `https://basescan.org/tx/${hash}`;
 const isTxHash = (v?: string | null) => !!v && /^0x[a-fA-F0-9]{64}$/.test(v);
 
 
+type Asset = "USDC" | "IDIA" | "CREDITS";
+const assetOf = (tx: any): Asset => {
+  const t = String(tx.routing_type ?? tx.routing ?? "").toLowerCase();
+  if (t.includes("idia_royalty")) return "IDIA";
+  if (t.includes("data_sale_payout")) return "USDC";
+  return "CREDITS";
+};
+
+const AssetIcon = ({ asset, debit }: { asset: Asset; debit: boolean }) => {
+  if (asset === "USDC") return <UsdcIcon className="h-5 w-5" />;
+  if (asset === "IDIA") return <IdiaTokenIcon className="h-5 w-5" />;
+  return (
+    <span className="relative">
+      <SynapseCreditIcon className="h-5 w-5" />
+      {debit ? (
+        <ArrowUpRight className="absolute -bottom-1 -right-1.5 h-3 w-3 text-destructive" />
+      ) : (
+        <ArrowDownLeft className="absolute -bottom-1 -right-1.5 h-3 w-3 text-primary" />
+      )}
+    </span>
+  );
+};
+
+const AmountText = ({ tx, asset, className = "" }: { tx: any; asset: Asset; className?: string }) => (
+  <div className={`text-right shrink-0 ${className}`}>
+    <div className={`font-semibold font-mono tabular-nums ${tx.isDebit ? "text-destructive" : "text-primary"}`}>
+      {tx.isDebit ? "−" : "+"}
+      {formatCredits(Math.abs(tx.credits))}
+      <span className="ml-1 text-[0.7em] font-normal opacity-80">{asset === "CREDITS" ? "credits" : asset}</span>
+    </div>
+    <div className="text-[10px] font-mono text-muted-foreground">${Math.abs(Number(tx.amount)).toFixed(2)}</div>
+  </div>
+);
+
+const Field = ({ icon, label, children }: { icon?: ReactNode; label: string; children: ReactNode }) => (
+  <div className="space-y-1 min-w-0">
+    <div className="flex items-center gap-1.5 text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
+      {icon} {label}
+    </div>
+    <p className="text-sm font-bold text-foreground capitalize break-words">{children}</p>
+  </div>
+);
+
 interface ActivityLedgerProps {
   rail: LedgerRail;
   title?: string;
@@ -51,7 +88,11 @@ interface ActivityLedgerProps {
 const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
   const { user } = useAuth();
   const userId = user?.user_id;
-  const [expandedTx, setExpandedTx] = useState<string | null>(null);
+  const [selected, setSelected] = useState<any | null>(null);
+  const copyMeta = (tx: any) => {
+    navigator.clipboard.writeText(JSON.stringify(tx, null, 2));
+    toast.success("Ledger copied", { description: "Receipt metadata copied to clipboard." });
+  };
 
   const { data: ledgerTransactions = [], isLoading } = useQuery({
     queryKey: ["activity-ledger", userId],
@@ -73,6 +114,7 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
         return {
           id: r.id,
           reference: r.description || r.transaction_type || "Settlement",
+          routing_type: r.transaction_type,
           routing: r.entry_type || r.transaction_type || "ledger",
           payment_method: r.funding_source || (r.amount_usdc != null ? "usdc" : "fiat"),
           amount: usd,
@@ -94,7 +136,6 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
 
   const rows = ledgerTransactions.filter((tx: any) => tx.rail === rail);
 
-  const toggleExpand = (id: string) => setExpandedTx(expandedTx === id ? null : id);
 
   return (
     <Card className="border-none shadow-none bg-transparent">
@@ -111,178 +152,121 @@ const ActivityLedger = ({ rail, title, description }: ActivityLedgerProps) => {
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0">
-        <div className="rounded-xl border bg-card overflow-hidden">
-          <div className="hidden md:grid grid-cols-12 bg-muted/50 p-4 text-xs font-bold uppercase tracking-widest text-muted-foreground border-b">
-            <div className="col-span-1">Status</div>
-            <div className="col-span-4">Transaction / Method</div>
-            <div className="col-span-3">Type</div>
-            <div className="col-span-2 text-right">Value</div>
-            <div className="col-span-2 text-right">Credits</div>
+        {isLoading ? (
+          <div className="p-8 text-center text-muted-foreground text-sm">Loading ledger…</div>
+        ) : rows.length === 0 ? (
+          <div className="p-8 text-center text-muted-foreground">
+            <History className="h-12 w-12 mx-auto mb-4 opacity-10" />
+            <p className="text-sm italic">
+              No {rail === "defi" ? "on-chain" : "fiat-rail"} settlement activity recorded for this account.
+            </p>
           </div>
-
-          {isLoading ? (
-            <div className="p-8 md:p-12 text-center text-muted-foreground text-sm">Loading ledger…</div>
-          ) : rows.length === 0 ? (
-            <div className="p-8 md:p-12 text-center text-muted-foreground">
-              <History className="h-12 w-12 mx-auto mb-4 opacity-10" />
-              <p>
-                No {rail === "defi" ? "on-chain" : "fiat-rail"} settlement activity recorded for this account.
-              </p>
-            </div>
-          ) : (
-            rows.map((tx: any) => (
-              <div key={tx.id} className="border-b last:border-none">
+        ) : (
+          <div className="space-y-3">
+            {rows.map((tx: any) => {
+              const asset = assetOf(tx);
+              return (
                 <button
+                  key={tx.id}
                   type="button"
-                  className="w-full text-left p-3 md:p-4 hover:bg-muted/30 transition-colors"
-                  onClick={() => toggleExpand(tx.id)}
+                  onClick={() => setSelected(tx)}
+                  className="w-full flex items-center gap-3 p-3 border rounded-xl bg-card hover:bg-muted/40 transition-all active:scale-[0.98] shadow-sm text-left"
                 >
-                  {/* Mobile */}
-                  <div className="md:hidden flex items-start gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg shrink-0">
-                      {rail === "defi" ? <UsdcIcon className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium leading-snug line-clamp-2 break-words">{tx.reference || "Purchase Intent"}</p>
-                        {tx.isDebit ? <ArrowDownCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" /> : <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-                        <span className="font-mono">{new Date(tx.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
-                        <Badge variant="outline" className="text-[9px] px-1.5 py-0 capitalize bg-background">{tx.routing || "Direct"}</Badge>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <span className={`inline-flex items-center gap-1 text-sm font-bold font-mono tabular-nums ${tx.isDebit ? "text-rose-500" : ""}`}>
-                          <SynapseCreditIcon className="h-3.5 w-3.5" />{tx.isDebit ? "" : "+"}{formatCredits(tx.credits)}
-                          <span className="text-[0.7em] font-normal opacity-80">credits</span>
-                        </span>
-                        <span className="flex items-center gap-1 text-xs font-mono text-muted-foreground tabular-nums">
-                          {tx.isDebit ? "-" : ""}${Math.abs(Number(tx.amount)).toFixed(2)}
-                          {expandedTx === tx.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        </span>
-                      </div>
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0">
+                    <AssetIcon asset={asset} debit={tx.isDebit} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm truncate text-foreground">{tx.reference || "Settlement"}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">
+                        {new Date(tx.created_at).toLocaleDateString()}
+                      </p>
+                      <Badge variant="outline" className="text-[8px] h-3.5 px-1 uppercase font-black tracking-tighter opacity-60">
+                        {asset === "CREDITS" ? "Synapse credits" : asset}
+                      </Badge>
                     </div>
                   </div>
-                  {/* Desktop */}
-                  <div className="hidden md:grid grid-cols-12 items-center">
-                  <div className="col-span-1">
-                    {tx.isDebit ? (
-                      <ArrowDownCircle className="h-5 w-5 text-rose-500" />
-                    ) : (
-                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                    )}
-                  </div>
-                  <div className="col-span-4 flex items-center gap-3 min-w-0">
-                    <div className="p-2 bg-primary/10 rounded-lg shrink-0">
-                      {rail === "defi" ? <UsdcIcon className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm truncate">{tx.reference || "Purchase Intent"}</div>
-                      <div className="text-[10px] text-muted-foreground font-mono">
-                        {new Date(tx.created_at).toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="col-span-3">
-                    <Badge variant="outline" className="text-[10px] capitalize bg-background">
-                      {tx.routing || "Direct"}
-                    </Badge>
-                  </div>
-                  <div className="col-span-2 text-right font-mono text-sm">
-                    {tx.isDebit ? "-" : ""}${Math.abs(Number(tx.amount)).toFixed(2)}
-                  </div>
-                  <div className="col-span-2 text-right">
-                    <div className={`text-sm font-bold font-mono ${tx.isDebit ? "text-rose-500" : ""}`}>
-                      {tx.isDebit ? "" : "+"}
-                      <span className="inline-flex items-center gap-1"><SynapseCreditIcon className="h-3.5 w-3.5" />{formatCredits(tx.credits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
-                    </div>
-                    {expandedTx === tx.id ? (
-                      <ChevronUp className="h-4 w-4 ml-auto text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 ml-auto text-muted-foreground" />
-                    )}
-                  </div>
-                  </div>
+                  <AmountText tx={tx} asset={asset} className="text-sm" />
                 </button>
+              );
+            })}
+          </div>
+        )}
 
-                {expandedTx === tx.id && (
-                  <>
-                  {tx.reference_id && (
-                    <div className="px-3 md:px-14 pb-3">
-                      <ContributorSettlementHashes referenceId={tx.reference_id} />
-                    </div>
-                  )}
-                  <div className="px-3 md:px-14 pb-4 md:pb-6 pt-1 md:pt-2 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 animate-in slide-in-from-top-2">
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">
-                          Settlement Proof
-                        </p>
-                        <p className="text-xs font-mono break-all bg-muted p-2 rounded mt-1">
-                          {tx.transaction_hash || "Internal Settlement"}
-                        </p>
-                        {isTxHash(tx.blockchain_tx_hash) && (
-                          <Button
-                            asChild
-                            size="sm"
-                            variant="outline"
-                            className="mt-2 h-7 text-[10px] uppercase tracking-widest"
-                          >
-                            <a
-                              href={basescanTxUrl(tx.blockchain_tx_hash)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <ExternalLink className="h-3 w-3 mr-2" /> View on BaseScan
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                      <div className="flex gap-4">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">
-                            Gateway
-                          </p>
-                          <p className="text-xs mt-1 capitalize">{tx.payment_method || "Internal"}</p>
+        <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+          <DialogContent className="max-w-md w-[calc(100vw-2rem)] p-0 overflow-hidden rounded-3xl max-h-[90dvh] overflow-y-auto">
+            {selected && (() => {
+              const asset = assetOf(selected);
+              return (
+                <>
+                  <DialogHeader className="p-0 space-y-0">
+                    <div className="bg-primary text-primary-foreground p-6 sm:p-8">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="space-y-1 min-w-0 text-left">
+                          <DialogTitle className="text-[10px] font-black uppercase tracking-[0.2em] opacity-70 m-0">
+                            Sovereign Receipt
+                          </DialogTitle>
+                          <DialogDescription className="font-mono text-[9px] opacity-60 text-primary-foreground break-all">
+                            ID: {selected.id}
+                          </DialogDescription>
                         </div>
-                        <div>
-                          <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">
-                            Status
-                          </p>
-                          <p className="text-xs mt-1 capitalize">{tx.status || "settled"}</p>
-                        </div>
+                        <Activity className="w-8 h-8 opacity-20 shrink-0" />
+                      </div>
+                      <div className="text-center py-2">
+                        <p className="text-[11px] font-bold uppercase tracking-widest opacity-70 mb-1">Verified Amount</p>
+                        <h2 className="text-3xl sm:text-4xl font-black tracking-tight break-words">
+                          {selected.isDebit ? "−" : "+"}
+                          {formatCredits(Math.abs(selected.credits))} <span className="text-base font-semibold">credits</span>
+                        </h2>
+                        <p className="text-sm opacity-80 mt-1 font-mono">
+                          {selected.isDebit ? "−" : "+"}${Math.abs(Number(selected.amount)).toFixed(2)} USD
+                        </p>
+                        <Badge className="mt-3 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground text-[10px] font-black uppercase tracking-widest">
+                          {String(selected.routing || "ledger").replace(/_/g, " ")}
+                        </Badge>
                       </div>
                     </div>
-                    <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 space-y-2">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Base Unit Price:</span>
-                        <span className="font-mono text-primary">
-                          {tx.credits ? `$${Math.abs(tx.amount / tx.credits).toFixed(4)}/credit` : "—"}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Rail:</span>
-                        <span className="font-mono uppercase">{rail === "defi" ? "On-Chain" : "Fiat / FBO"}</span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Compliance ID:</span>
-                        <span className="font-mono truncate ml-2">{tx.id.slice(0, 13)}</span>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full mt-2 h-8 text-[10px] uppercase tracking-widest"
-                      >
-                        <FileText className="h-3 w-3 mr-2" /> View JSON Audit Trace
-                      </Button>
+                  </DialogHeader>
+                  <div className="p-5 sm:p-6 space-y-5">
+                    <div className="grid grid-cols-2 gap-4">
+                      <Field icon={<Clock size={12} />} label="Verification time">
+                        {new Date(selected.created_at).toLocaleString()}
+                      </Field>
+                      <Field icon={<Hash size={12} />} label="Asset rail">
+                        {asset === "USDC" ? "Crypto · USDC" : asset === "IDIA" ? "Crypto · IDIA Token" : rail === "defi" ? "On-chain · Synapse credits" : "Fiat / FBO"}
+                      </Field>
+                      <Field label="Gateway">{selected.payment_method || "Internal"}</Field>
+                      <Field label="Status">{selected.status || "settled"}</Field>
                     </div>
+                    {isTxHash(selected.blockchain_tx_hash) ? (
+                      <div className="border-t pt-4">
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground">Base transaction</p>
+                        <a
+                          href={basescanTxUrl(selected.blockchain_tx_hash)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all font-mono text-xs text-primary underline inline-flex items-start gap-1"
+                        >
+                          {selected.blockchain_tx_hash}
+                          <ExternalLink className="h-3 w-3 shrink-0 mt-0.5" />
+                        </a>
+                      </div>
+                    ) : selected.transaction_hash ? (
+                      <div className="border-t pt-4">
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground">Settlement reference</p>
+                        <p className="break-all font-mono text-xs">{selected.transaction_hash}</p>
+                      </div>
+                    ) : null}
+                    {selected.reference_id && <ContributorSettlementHashes referenceId={selected.reference_id} />}
+                    <Button variant="outline" size="sm" className="w-full text-[10px] uppercase tracking-widest" onClick={() => copyMeta(selected)}>
+                      <Copy className="h-3 w-3 mr-2" /> Copy ledger metadata
+                    </Button>
                   </div>
-                  </>
-                )}
-              </div>
-            ))
-          )}
-        </div>
+                </>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
