@@ -60,9 +60,9 @@ const BillingCredits = () => {
   }
 
   const Credits = ({ value, big }: { value: number; big?: boolean }) => (
-    <span className="inline-flex items-center gap-1 font-mono font-bold tabular-nums">
-      <SynapseCreditIcon className={big ? "h-6 w-6" : "h-4 w-4"} />
-      {formatCredits(value)}
+    <span className="inline-flex flex-wrap items-center gap-1 font-mono font-bold tabular-nums">
+      <SynapseCreditIcon className={big ? "h-6 w-6 shrink-0" : "h-4 w-4 shrink-0"} />
+      <span className="min-w-0 break-all">{Number(value).toLocaleString(undefined,{maximumFractionDigits:2})}</span>
       <span className="text-[0.55em] font-normal text-muted-foreground">credits</span>
     </span>
   );
@@ -97,7 +97,7 @@ const BillingCredits = () => {
           <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
             <CardContent className="p-4 sm:p-6">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Available credits</p>
-              <div className="mt-1 text-3xl sm:text-4xl"><Credits value={balance} big /></div>
+              <div className="mt-1 text-2xl sm:text-4xl"><Credits value={balance} big /></div>
               <Progress value={usagePercentage} className="mt-3 h-1.5" />
               <p className="mt-2 text-xs text-muted-foreground">
                 {currentUsage.limit > 0
@@ -108,11 +108,11 @@ const BillingCredits = () => {
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardContent className="p-3 sm:p-4">
                 <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Plan</p>
-                <p className="mt-1 truncate text-lg font-bold text-primary">{subscriptionPlan.name}</p>
+                <p className="mt-1 break-words text-lg font-bold leading-tight text-primary">{subscriptionPlan.name}</p>
                 <p className="truncate font-mono text-xs text-muted-foreground">{subscriptionPlan.cost}</p>
               </CardContent>
             </Card>
@@ -137,7 +137,7 @@ const BillingCredits = () => {
                 )}
               </CardContent>
             </Card>
-            <Card className="col-span-2 lg:col-span-1">
+            <Card className="sm:col-span-2 lg:col-span-1">
               <CardContent className="p-3 sm:p-4">
                 <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Projected use · next {projectionDays} days</p>
                 <div className="mt-1 text-xl"><Credits value={projectedUsage} /></div>
@@ -221,7 +221,7 @@ const BillingCredits = () => {
               <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
                 <CardContent className="p-4 sm:p-6">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xl font-bold uppercase tracking-tight">{subscriptionPlan.name}</p>
+                    <p className="min-w-0 break-words text-lg sm:text-xl font-bold uppercase tracking-tight">{subscriptionPlan.name}</p>
                     <Badge variant={subscriptionStatus === "expired" ? "destructive" : "secondary"} className="text-[10px]">
                       {subscriptionStatus === "active" ? "Active" : subscriptionStatus === "expired" ? "Expired" : "Account tier"}
                     </Badge>
@@ -230,7 +230,7 @@ const BillingCredits = () => {
                   <div className="mt-3 flex items-end justify-between gap-2 border-t pt-3">
                     <div>
                       <p className="text-[11px] uppercase text-muted-foreground">Annual price</p>
-                      <p className="font-mono text-2xl font-bold">{subscriptionPlan.cost}</p>
+                      <p className="font-mono text-xl sm:text-2xl font-bold">{subscriptionPlan.cost}</p>
                     </div>
                     {subscription?.expires_at && (
                       <div className="text-right text-[11px] text-muted-foreground">
@@ -265,8 +265,8 @@ const BillingCredits = () => {
                   <div className="divide-y">
                     {Object.entries(subscriptionPlan.limits).map(([key, value]: [string, any]) => (
                       <div key={key} className="flex items-center justify-between gap-2 py-2">
-                        <span className="text-xs capitalize text-muted-foreground">{key.replace(/([A-Z])/g, " $1").toLowerCase()}</span>
-                        <span className="font-mono text-sm font-bold">{typeof value === "number" ? value.toLocaleString() : value}</span>
+                        <span className="min-w-0 text-xs capitalize text-muted-foreground">{key.replace(/([A-Z])/g, " $1").toLowerCase()}</span>
+                        <span className="shrink-0 text-right font-mono text-sm font-bold">{typeof value === "number" ? value.toLocaleString() : value}</span>
                       </div>
                     ))}
                   </div>
