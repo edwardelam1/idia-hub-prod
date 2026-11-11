@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSynapseCredits } from '@/contexts/SynapseCreditsContext';
 import { getFreshness, relativeTime, windowLabel, windowShort } from '@/lib/bundle-freshness';
+import { friendlyLabel } from '@/lib/bundle-presentation';
 
 interface BundleCardProps {
   bundle: any;
@@ -59,7 +60,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
       if (data?.error) throw new Error(data.error);
       toast.success(`Liability Shield receipt issued (${data.fee_cr} credits burned).`);
       await refreshBalance();
-      navigate(`/data-viewer/${bundle.bundle_id ?? bundle.id}?ref=${encodeURIComponent(data.reference_id)}`);
+      navigate(`/data-viewer/${data.bundle_id}?receipt=${encodeURIComponent(data.egress_log_id)}`);
     } catch (err: any) {
       toast.error(`Access denied: ${err?.message ?? 'Unknown error'}`);
     } finally {
@@ -108,7 +109,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
                       {bundle.tier}
                     </Badge>
                     <Badge variant="secondary" className="max-w-full px-1.5 py-0 text-[9px]">
-                      {bundle.category}
+                      {friendlyLabel(bundle.category)}
                     </Badge>
                     <Badge variant="outline" className="px-1.5 py-0 text-[9px]">
                       {windowShort(bundle.windowKey)}
@@ -136,7 +137,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
                   {bundle.tier}
                 </Badge>
                 <Badge variant="secondary" className="max-w-full break-all text-[11px]">
-                  {bundle.category}
+                  {friendlyLabel(bundle.category)}
                 </Badge>
                 <Badge variant="outline" className="text-[11px]">
                   {windowShort(bundle.windowKey)}

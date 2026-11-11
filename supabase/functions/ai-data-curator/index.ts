@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { calculateBundlePrice } from '../_shared/bundle-pricing.ts';
 import { isMaterialChange, windowLabel } from '../_shared/bundle-freshness.ts';
+import { bundlePresentation, friendlyLabel } from '../_shared/bundle-presentation.ts';
 
 const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
 const AI_MODEL = 'openai/gpt-5-mini';
@@ -151,7 +152,7 @@ Provide analysis in this JSON format:
 async function curateBundleMetadata(data: any, bundleType: string) {
   const curationPrompt = `${AI_CURATOR_PERSONA}
 
-Curate compelling metadata for this ${bundleType} data bundle:
+Curate factual metadata for this ${friendlyLabel(bundleType)} dataset:
 
 Data Summary:
 - Records: ${data.record_count ?? data.length}
@@ -162,6 +163,7 @@ Data Summary:
 - Activity Types: ${data.activity_types?.join(', ') || Object.keys(data.stat_fingerprint?.activity_mix ?? {}).join(', ') || 'Various health activities'}
 
 The title MUST make the time window explicit (e.g. "Last 24 Hours", "Last 7 Days", "Last 30 Days", "All Time") so buyers can tell real-time slices from historical ones.
+Use plain measurement names buyers understand. Never echo internal dot-notation slugs or use inflated jargon. Describe only the supplied streams, counts and window; do not invent calibration, clinical readiness, population coverage, trends or certifications. Health terminology is appropriate when it describes the actual measurements.
 
 Create enterprise-grade bundle metadata in this JSON format:
 {
@@ -344,11 +346,11 @@ async function publishBundle(supabaseClient: any, bundle: any) {
   const tier = pricing.sizeLabel;
 
   const row: Record<string, unknown> = {
-    title: bundle.title,
-    description: bundle.description,
+    title: bundlePresentation({ ...bundle, data_json: { ...bundle.data_json, record_count: recordCount } }).title,
+    description: bundlePresentation({ ...bundle, data_json: { ...bundle.data_json, record_count: recordCount } }).description,
     data_json: { ...(bundle.data_json ?? {}), record_count: recordCount, pricing_model: pricing },
     key_insights: bundle.key_insights ?? [],
-    data_points: bundle.data_points ?? [],
+    data_points: bundlePresentation(bundle).dataPoints,
     suggested_filters: bundle.suggested_filters ?? [],
     price: pricing.price,
     tier,
@@ -405,7 +407,6 @@ async function lookupBundle(supabaseClient: any, category: string, _tier: string
     .select('bundle_id, bundle_version, stat_fingerprint')
     .eq('category', category)
     .eq('window_key', windowKey)
-    .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

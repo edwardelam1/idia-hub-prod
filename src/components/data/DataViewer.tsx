@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Filter, X } from "lucide-react";
@@ -15,9 +15,6 @@ import DataViewerTable from "./DataViewerTable";
 import DataViewerSidebar from "./DataViewerSidebar";
 import SavedSearches from "./SavedSearches";
 import ContactLists from "./ContactLists";
-import NoDataState from "@/components/health/NoDataState";
-import HealthDataInput from "@/components/health/HealthDataInput";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DataRecord } from "@/types/marketplace";
 
 // Error Boundary Component
@@ -39,6 +36,7 @@ const ErrorBoundary = ({ children, fallback }: { children: React.ReactNode; fall
 
 const DataViewer = () => {
   const { bundleId, purchaseId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { isMobile } = useResponsive();
   const [searchTerm, setSearchTerm] = useState("");
@@ -48,19 +46,18 @@ const DataViewer = () => {
   const [showSavedSearches, setShowSavedSearches] = useState(false);
   const [showContactLists, setShowContactLists] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [showAddDataModal, setShowAddDataModal] = useState(false);
   const [filteredRecords, setFilteredRecords] = useState<DataRecord[]>([]);
 
   const { healthStats } = useHealthMetrics();
 
-  const { bundle, loading: bundleLoading, error: bundleError } = useBundleData(bundleId);
+  const { bundle, loading: bundleLoading, error: bundleError } = useBundleData(bundleId, purchaseId);
   const {
     dataRecords,
     tableHeaders,
     headerToKeyMapping,
     loading: dataLoading,
     error: dataError,
-  } = useDataGeneration(bundle, bundleId);
+  } = useDataGeneration(bundle, bundleId, purchaseId, searchParams.get('receipt') ?? undefined);
 
   const loading = bundleLoading || dataLoading;
   const error = bundleError || dataError;
@@ -132,12 +129,12 @@ const DataViewer = () => {
 
   const totalPages = Math.ceil(filteredRecords.length / itemsPerPage);
 
-  if (!bundle) {
+  if (!bundle && !loading) {
     return (
       <div className="container mx-auto p-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Bundle Not Found</h1>
-          <p className="text-gray-600">The requested data bundle could not be found.</p>
+          <h1 className="text-2xl font-bold text-foreground mb-4">Dataset unavailable</h1>
+          <p className="text-muted-foreground">{bundleError ?? 'This link does not identify an available dataset.'}</p>
         </div>
       </div>
     );
@@ -158,24 +155,12 @@ const DataViewer = () => {
   if (error || (!loading && dataRecords.length === 0)) {
     return (
       <div className="container mx-auto p-6">
-        <NoDataState onAddData={() => setShowAddDataModal(true)} />
-
-        <Dialog open={showAddDataModal} onOpenChange={setShowAddDataModal}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add Health Data</DialogTitle>
-            </DialogHeader>
-            <HealthDataInput
-              onDataSubmitted={() => {
-                setShowAddDataModal(false);
-                window.location.reload(); // Refresh to show new data
-              }}
-            />
-          </DialogContent>
-        </Dialog>
+        <p className="text-muted-foreground">{error ?? 'No purchased measurements are available for this receipt.'}</p>
       </div>
     );
   }
+
+  if (!bundle) return null;
 
   const FilterSidebar = () => (
     <DataViewerSidebar filters={filters} onFiltersChange={setFilters} bundle={bundle} isMobile={isMobile} />

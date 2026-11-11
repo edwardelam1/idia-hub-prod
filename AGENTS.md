@@ -1,5 +1,7 @@
 # Architecture decisions
 
+- Marketplace bundles retain their canonical ID when refreshed or reactivated; buyer-facing copy is derived from actual stream metadata, and purchased measurement reads require an owner-matched egress receipt with an explicit safe-field allowlist so neither archival nor client stubs break access or expose contributor payloads.
+
 - Trading Desk overview uses existing set-based staging RPCs and explicit owner-filtered API/receipt queries with Realtime invalidation and 30-second refresh; unavailable values stay unknown rather than showing fabricated activity or compliance claims.
 
 - Feature feeds publish durable metric-only packets on source statement changes, with paid per-topic hourly sessions shared by Realtime and resumable Protocol API SSE; financial/receipt packets remain owner-scoped, shared health counts require latest explicit feed consent and cohort suppression, and no CJIS source or raw identifier is queried.

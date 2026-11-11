@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Database, Users, Clock, Info, Copy, Check } from "lucide-react";
 import { getFreshness, relativeTime, windowLabel, windowShort } from "@/lib/bundle-freshness";
+import { friendlyLabel } from '@/lib/bundle-presentation';
 
 interface BundleDetailSheetProps {
   bundle: any;
@@ -17,7 +18,7 @@ function buildBundleText(bundle: any, freshness: ReturnType<typeof getFreshness>
   lines.push("");
   const meta = [
     `Tier: ${bundle.tier ?? ""}`,
-    `Category: ${bundle.category ?? ""}`,
+    `Category: ${friendlyLabel(bundle.category ?? "")}`,
     `Window: ${windowShort(bundle.windowKey)}`,
     `Freshness: ${freshness.label}`,
   ];
@@ -111,7 +112,7 @@ const BundleDetailSheet = ({ bundle }: BundleDetailSheetProps) => {
         <div className="mt-4 space-y-5 pb-10">
           <div className="flex flex-wrap gap-1.5">
             <Badge variant="outline">{bundle.tier}</Badge>
-            <Badge variant="secondary" className="break-all">{bundle.category}</Badge>
+            <Badge variant="secondary" className="break-all">{friendlyLabel(bundle.category)}</Badge>
             <Badge variant="outline">{windowShort(bundle.windowKey)}</Badge>
             <Badge variant="outline" className={freshness.className}>{freshness.label}</Badge>
           </div>
