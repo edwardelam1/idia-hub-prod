@@ -8,9 +8,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_PUBLISHABLE_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? '';
+const SUPABASE_PUBLISHABLE_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? '';
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -75,6 +75,11 @@ Deno.serve(async (req) => {
     }
 
     const dj: any = bundle.data_json ?? {};
+    if (Number(dj.record_count ?? 0) < 10 || Object.keys(dj.activity_mix ?? {}).length === 0) {
+      return new Response(JSON.stringify({ error: 'This bundle has no purchasable measurement inventory.' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Price this purchase server-side. A partial (à la carte) pick pays exactly
     // its share of the records; the client's number is never trusted.
@@ -121,7 +126,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      let query = admin.from(src.table).select("aca_hash_key").limit(5000);
+      let query = admin.from(src.table).select("aca_hash_key").order('id');
       const windowStart = (bundle as any).window_start as string | null;
       const windowEnd = (bundle as any).window_end as string | null;
       if (windowStart && !windowStart.startsWith("-infinity")) query = query.gte(src.timeColumn, windowStart);
@@ -131,9 +136,16 @@ Deno.serve(async (req) => {
         selection.streams.length > 0 ? selection.streams : Object.keys(dj?.activity_mix ?? {});
       if (src.typeColumn && lineageStreams.length > 0) query = query.in(src.typeColumn, lineageStreams);
 
-      const { data: lineageRows, error: lineageErr } = await query;
-      if (lineageErr) throw lineageErr;
-      acaRecordIds = (lineageRows ?? []).map((r: any) => r.aca_hash_key).filter(Boolean);
+      let offset = 0;
+      while (true) {
+        console.info('[PHASE_START: MarketplaceBundleAccess.LineagePage] offset=' + offset);
+        const { data: lineageRows, error: lineageErr } = await query.range(offset, offset + 999);
+        if (lineageErr) throw lineageErr;
+        acaRecordIds.push(...(lineageRows ?? []).map((r: any) => r.aca_hash_key).filter(Boolean));
+        console.info('[PHASE_END: MarketplaceBundleAccess.LineagePage]');
+        if ((lineageRows ?? []).length < 1000) break;
+        offset += 1000;
+      }
       console.info(
         `[PHASE_END: MarketplaceBundleAccess.Lineage] table=${src.table} streams=${lineageStreams.length} records=${acaRecordIds.length}`,
       );
@@ -155,8 +167,8 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: authHeader,
+        apikey: SUPABASE_PUBLISHABLE_KEY,
       },
       body: JSON.stringify({
         user_id: userId,

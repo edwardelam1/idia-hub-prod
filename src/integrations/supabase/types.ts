@@ -13429,6 +13429,7 @@ export type Database = {
         }
       }
       auto_promote_pending_veto: { Args: never; Returns: number }
+      bundle_measurement_label: { Args: { value: string }; Returns: string }
       calculate_business_health_index: {
         Args: { p_business_id: string; p_location_id?: string }
         Returns: number

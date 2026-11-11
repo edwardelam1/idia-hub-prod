@@ -43,7 +43,7 @@ export const useDataGeneration = (bundle: Bundle | null, bundleId?: string, purc
           if (cancelled) return;
         }
         const keys = Array.from(new Set(records.flatMap(record => Object.keys(record))));
-        const mapping = Object.fromEntries(keys.map(key => [key.replaceAll('_', ' '), key]));
+        const mapping = Object.fromEntries(keys.map(key => [key.replace(/_/g, ' '), key]));
         setDataRecords(records);
         setTableHeaders(Object.keys(mapping));
         setHeaderToKeyMapping(mapping);
