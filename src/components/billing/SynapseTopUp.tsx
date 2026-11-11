@@ -281,7 +281,7 @@ const SynapseTopUp = () => {
           Purchase Synapse Credits
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 sm:mt-2">
-          Settlement Protocol. Secure <strong>On-Chain USDC</strong> funds to fuel data consumption operations.
+          Secure <strong>On-Chain USDC</strong> funds to fuel data consumption operations.
         </p>
       </div>
 
