@@ -1,3 +1,4 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -65,7 +66,7 @@ const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: Avai
                     <h4 className="font-medium text-sm">Usage Limits</h4>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="p-3 rounded-lg border">
-                        <div className="text-lg font-bold">{plan.limits.credits.toLocaleString()}</div>
+                        <div className="text-lg font-bold flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{plan.limits.credits.toLocaleString()}</div>
                         <div className="text-xs text-muted-foreground">Credits / year</div>
                       </div>
                       <div className="p-3 rounded-lg border">

@@ -1,3 +1,4 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
@@ -89,7 +90,7 @@ const BillingCredits = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold font-mono">{formatCredits(balance)}</div>
+                <div className="text-3xl font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(balance)} <span className="ml-1 text-[0.45em] font-normal opacity-80">credits</span></div>
                 <div className="text-xs text-muted-foreground mt-1">
                   {currentUsage.limit > 0
                     ? `${formatCredits(currentUsage.used)} of ${formatCredits(currentUsage.limit)} used this cycle`
@@ -116,9 +117,9 @@ const BillingCredits = () => {
                 <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground">Projected Burn</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold font-mono">{formatCredits(projectedUsage)}</div>
+                <div className="text-2xl font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(projectedUsage)} <span className="ml-1 text-[0.5em] font-normal opacity-80">credits</span></div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  {formatCredits(dailyBurn)} CR/day · next {projectionDays} days
+                  {formatCredits(dailyBurn)} credits/day · next {projectionDays} days
                 </div>
                 <div
                   className={`text-xs flex items-center mt-1 ${projectedUsage > balance ? "text-destructive" : "text-primary"}`}
@@ -243,7 +244,7 @@ const BillingCredits = () => {
                           <div className="font-bold font-mono text-sm">
                             {invoice.unit === "USDC"
                               ? `$${invoice.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                              : `${formatCredits(invoice.amount)} CR`}
+                              : <span className="inline-flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(invoice.amount)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>}
                           </div>
                           <Badge
                             className="h-5 text-[10px] uppercase tracking-tighter"

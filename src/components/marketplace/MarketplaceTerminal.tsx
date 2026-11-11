@@ -1,3 +1,4 @@
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Database,
@@ -281,7 +282,7 @@ const MarketplaceTerminalImpl = ({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 px-2 py-1 rounded-md bg-muted text-muted-foreground">
-          <Database className="w-3 h-3" />
+          <SynapseCreditIcon className="w-3.5 h-3.5 shrink-0" />
           <span className="text-[11px] font-mono font-medium">
             {liveBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} <span className="text-[0.7em] font-normal opacity-80">credits</span>
           </span>

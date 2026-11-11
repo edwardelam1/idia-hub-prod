@@ -436,14 +436,14 @@ const SynapsePurchaseModal = ({
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-sm">{tier.name}</span>
                                 <Badge variant="secondary" className="text-[10px]">
-                                  ${tier.rate}/CR
+                                  ${tier.rate}/<span className="text-[0.8em]">credit</span>
                                 </Badge>
                               </div>
                               <p className="text-xs text-muted-foreground">{tier.description}</p>
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-lg font-bold font-mono">{formatCredits(tier.credits)}</div>
+                            <div className="text-lg font-bold font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{formatCredits(tier.credits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></div>
                             <p className="text-xs text-muted-foreground">${usdCost.toFixed(2)} USD</p>
                           </div>
                         </div>
@@ -474,7 +474,7 @@ const SynapsePurchaseModal = ({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Credits to Add</span>
-                  <span className="text-emerald-500 font-mono">+{formatCredits(displayCredits)}</span>
+                  <span className="text-emerald-500 font-mono flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />+{formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
                 </div>
                 {savings > 0 && (
                   <div className="flex items-center gap-2 text-xs text-emerald-500 bg-emerald-500/10 p-2 rounded-lg">
@@ -531,7 +531,7 @@ const SynapsePurchaseModal = ({
                     </div>
                     <div className="pt-2 flex justify-between text-sm">
                       <span className="text-muted-foreground">Credits to Add</span>
-                      <span className="font-mono text-emerald-500">+{formatCredits(displayCredits)} CR</span>
+                      <span className="font-mono text-emerald-500">+{formatCredits(displayCredits)} <span className="text-[0.7em] font-normal opacity-80">credits</span></span>
                     </div>
                   </div>
 

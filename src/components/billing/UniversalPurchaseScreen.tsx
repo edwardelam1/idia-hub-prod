@@ -83,7 +83,7 @@ const UniversalPurchaseScreen = () => {
       const result = await pollLedgerStatus(idempotencyKey, silent ? 4 : 15);
       if (result.outcome === "completed") {
         clearPendingPurchase();
-        toast.success(`${plan.name} plan activated — ${plan.credits.toLocaleString()} CRD credited.`);
+        toast.success(`${plan.name} plan activated — ${plan.credits.toLocaleString()} credits added.`);
         await refreshWalletBalance();
         queryClient.invalidateQueries({ queryKey: ["activity-ledger"] });
         queryClient.invalidateQueries({ queryKey: ["synapse-credits"] });
@@ -330,7 +330,7 @@ const UniversalPurchaseScreen = () => {
               >
                 <h3 className="font-semibold text-foreground">{p.name}</h3>
                 <p className="text-lg font-bold font-mono text-primary mt-1">{p.label}</p>
-                <p className="text-xs text-muted-foreground mt-1">{p.credits.toLocaleString()} CRD included</p>
+                <p className="text-xs text-muted-foreground mt-1 flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{p.credits.toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span>&nbsp;included</p>
               </div>
             ))}
           </div>
@@ -406,7 +406,7 @@ const UniversalPurchaseScreen = () => {
           <div className="flex justify-between items-center">
             <div>
               <p className="font-semibold text-foreground">{plan.name} Plan — Annual</p>
-              <p className="text-sm text-muted-foreground">{plan.credits.toLocaleString()} CRD included</p>
+              <p className="text-sm text-muted-foreground flex items-center"><SynapseCreditIcon className="inline h-[1em] w-[1em] mr-1 align-[-0.125em]" />{plan.credits.toLocaleString()} <span className="text-[0.7em] font-normal opacity-80">credits</span>&nbsp;included</p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold font-mono text-foreground">${plan.price.toLocaleString()}</p>
