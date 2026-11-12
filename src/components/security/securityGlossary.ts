@@ -62,8 +62,8 @@ export const AGENT_INFO: Record<string, AgentInfo> = {
   },
   mirror: {
     name: 'Mirror', title: 'Adversarial red-teaming',
-    watches: 'Every sweep it actually attacks the live protocol like an outsider: reading protected tables while signed out, calling admin-only tools without a role, and using a forged device key.',
-    alertsWhen: 'Any attack gets through. That is always a critical alert.',
+    watches: 'Protected-table exposure, admin-only access refusals, forged device keys at the mesh intake, and local prompt-manipulation matching rules.',
+    alertsWhen: 'An access probe succeeds or a local adversarial matching test fails. Unreachable checks are failures, not proof of protection.',
   },
   insight: {
     name: 'Insight', title: 'Forensic auditability',
@@ -77,7 +77,7 @@ export const agentInfo = (raw: string): AgentInfo =>
 
 export const EVENT_INFO: Record<string, { title: string; meaning: string }> = {
   sweep_clear: { title: 'All clear', meaning: 'The agent finished its 30-minute check and found nothing that needs attention.' },
-  red_team_passed: { title: 'Red-team check: all attacks blocked', meaning: 'Mirror attacked the live protocol like an outsider and every attempt was refused.' },
+  red_team_passed: { title: 'Red-team checks passed', meaning: 'Mirror checked protected-table exposure, access refusals and local adversarial-pattern matching. These tests do not establish inline AI blocking.' },
   red_team_breach: { title: 'Red-team check: an attack got through', meaning: 'Mirror attacked the live protocol and at least one attempt succeeded. A defense has a gap that must be closed now.' },
   alerts_rising: { title: 'Security alerts rising', meaning: 'Oracle sees more alerts today than yesterday and forecasts where risk is building.' },
   threat_forecast: { title: 'Security alerts rising', meaning: 'Oracle sees more serious alerts today than yesterday and expects risk to stay raised.' },
@@ -97,10 +97,19 @@ export const EVENT_INFO: Record<string, { title: string; meaning: string }> = {
   ledger_charge_burst: { title: 'One account flooding the ledger', meaning: 'One account made an unusual number of credit ledger entries in a short time.' },
   quarantine_surge: { title: 'Many uploads quarantined', meaning: 'The Vulture airlock refused and set aside an unusual number of uploads.' },
   prompt_injection_attempt: { title: 'Attempt to manipulate Best Friend AI', meaning: 'Someone sent Best Friend AI a message matching a known trick to make an AI ignore its rules.' },
+  intent_proof_rejected: { title: 'Invalid or replayed intent reported', meaning: 'A registered producer reported invalid or replayed intent. Review the original receipt; this observation does not itself block signing.' },
+  eip7702_delegation_detected: { title: 'Custodial code-delegation attempt reported', meaning: 'A registered producer reported a type-4 authorization targeting a custodial wallet. Independent signer rejection is required.' },
+  nonce_spray_detected: { title: 'Signature nonce spray reported', meaning: 'A registered producer counted at least 50 signatures across 50 distinct nonces within one second. Queue shutdown is not confirmed.' },
+  liquidity_breaker_recommended: { title: 'Liquidity halt recommended', meaning: 'A producer reported a changed code hash or outflow beyond a sufficient baseline. Treasury lock and refill shutdown are not confirmed.' },
+  cross_chain_invariant_violation: { title: 'Cross-chain evidence mismatch reported', meaning: 'Source finality, proof validation or destination matching failed according to a registered verifier. This is not independent proof verification by the Hub.' },
+  verified_threat_intelligence: { title: 'Verified threat indicator reported', meaning: 'A registered intelligence producer reported credential exposure or staging. No credentials are included; revocation must be confirmed separately.' },
   maintenance_pulse: { title: 'Legacy check-in', meaning: 'An old once-a-minute heartbeat that carried no data. It has been retired and is now ignored.' },
 };
 
 const PROBE_LABELS: Record<string, string> = {
+  prompt_override: 'Local instruction-override matching test',
+  model_extraction: 'Local model-extraction matching test',
+  structural_injection: 'Local role-delimiter matching test',
   admin_function_without_role: 'Run admin security tools without a role',
   forged_node_key: 'Send data with a forged device key',
 };
@@ -110,6 +119,11 @@ export const probeLabel = (p: string) =>
 export const eventInfo = (raw: string) => EVENT_INFO[raw] ?? { title: label(raw), meaning: 'A security event recorded by this agent.' };
 
 const SIGNAL_LABELS: Record<string, string> = {
+  observation_only: 'Observation only', enforcement_applied: 'Enforcement applied', proof_valid: 'Producer reports valid proof', replay_detected: 'Replay reported',
+  transaction_type: 'Transaction type', custodial_target: 'Custodial target', authorization_count: 'Authorization tuples',
+  signatures_in_window: 'Signatures in window', window_ms: 'Window (ms)', distinct_nonces: 'Distinct nonces',
+  outflow: 'Observed outflow', baseline_mean: 'Baseline average', baseline_stddev: 'Baseline standard deviation', baseline_samples: 'Baseline samples', code_hash_changed: 'Code hash change reported',
+  source_finalized: 'Producer reports finalized source', execution_matches: 'Producer reports matching execution', credential_exposure_verified: 'Credential exposure verified by producer', staging_indicator_verified: 'Staging verified by producer',
   calls: 'Requests checked', errors: 'Failed requests', error_rate: 'Failure rate', p95_latency_ms: 'Slowest 5% took (ms)',
   errors_by_endpoint: 'Failures by address', endpoints_with_errors: 'Addresses with failures',
   privilege_grants: 'Roles granted', api_keys_created: 'API keys created', rejected_auth_attempts: 'Refused requests',
@@ -128,6 +142,7 @@ const sumObj = (o: unknown) => (o && typeof o === 'object' ? Object.values(o as 
 /** Plain-English narrative built only from the numbers the agent recorded. */
 export function narrativeFromSignals(agentRaw: string, s: Record<string, any> | null | undefined): string {
   const sig = s ?? {};
+  if (sig.observation_only === true) return 'A registered security producer reported these metrics. The original evidence is linked to a Vulture receipt. No signer, credential or treasury enforcement is confirmed.';
   switch (label(agentRaw)) {
     case 'sentinel':
       if (!n(sig.calls)) return 'No requests reached the Hub in the last 30 minutes, so there was nothing to flag.';
@@ -146,7 +161,7 @@ export function narrativeFromSignals(agentRaw: string, s: Record<string, any> | 
       return `Searched ${fmt(sumObj(sig.log_severity))} security log entries and ${fmt(sig.ledger_entries)} credit ledger entries. ${fmt(sig.open_settlement_failures)} settlements are stuck.`;
     case 'mirror':
       if (sig.probes_run == null) return 'Older report from before red-team testing started.';
-      return `Tried ${fmt(sig.probes_run)} real attacks against the live protocol. ${fmt(sig.probes_blocked)} were blocked${n(sig.probes_run) > n(sig.probes_blocked) ? ` and ${fmt(n(sig.probes_run) - n(sig.probes_blocked))} got through` : ''}.`;
+      return `Completed ${fmt(sig.probes_run)} access and local adversarial-rule checks. ${fmt(sig.probes_blocked)} passed${n(sig.probes_run) > n(sig.probes_blocked) ? ` and ${fmt(n(sig.probes_run) - n(sig.probes_blocked))} failed` : ''}. Local matching tests do not prove inline protection.`;
     case 'oracle':
       if (sig.alerts_today != null) return `Alerts today: ${fmt(sig.alerts_today)}. Yesterday: ${fmt(sig.alerts_yesterday)}. ${n(sig.alerts_today) > n(sig.alerts_yesterday) ? 'Risk is building.' : 'No rising trend.'}`;
       return `Serious alerts today: ${fmt(sig.serious_today)}. Yesterday: ${fmt(sig.serious_yesterday)}.`;

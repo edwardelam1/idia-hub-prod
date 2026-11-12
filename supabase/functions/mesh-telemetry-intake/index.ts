@@ -8,6 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLegacyKeyExpired, isNodeKeyExpired, isPiiKey } from "../_shared/vulture-cjis.ts";
 import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
+import { SECURITY_EVENT_TYPE, parseSecurityObservation, evaluateSecurityObservation } from "../_shared/security-threat-rules.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -28,7 +29,7 @@ const json = (body: unknown, status = 200) =>
 
 async function sha256Hex(v: string | Uint8Array) {
   const data = typeof v === "string" ? new TextEncoder().encode(v) : v;
-  const d = await crypto.subtle.digest("SHA-256", data);
+  const d = await crypto.subtle.digest("SHA-256", new Uint8Array(data));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -209,6 +210,32 @@ Deno.serve(async (req) => {
     if (events.length > MAX_EVENTS) return await quarantine("BATCH_TOO_LARGE", `Maximum ${MAX_EVENTS} events per batch.`);
     if (events.some((e: unknown) => !e || typeof e !== "object" || Array.isArray(e))) return await quarantine("NON_OBJECT_EVENT", "Every event must be a JSON object.");
 
+    // Security producers must be explicitly registered; ordinary paid mesh nodes
+    // cannot manufacture platform-wide incidents. CJIS payloads remain ledger-only.
+    console.log('[SecurityMesh][VALIDATE][PHASE_START]');
+    const observations: { index: number; observation: ReturnType<typeof parseSecurityObservation> }[] = [];
+    const hasSecurity = events.some((e: Record<string, unknown>) => e.event_type === SECURITY_EVENT_TYPE);
+    if (hasSecurity && !cjisIsolated) {
+      if (!nodeRowId) return await quarantine('UNREGISTERED_SECURITY_NODE', 'Dedicated registered node required.');
+      console.log('[SecurityMesh][NODE_LOOKUP][PHASE_START]');
+      const { data: registered, error: registeredError } = await supabase.from('security_observation_nodes').select('node_id').eq('node_id', nodeRowId).maybeSingle();
+      console.log('[SecurityMesh][NODE_LOOKUP][PHASE_END]');
+      if (registeredError) throw registeredError;
+      if (!registered) return await quarantine('UNREGISTERED_SECURITY_NODE', 'Node is not a security producer.');
+      for (let index = 0; index < events.length; index++) {
+        console.log('[SecurityMesh][EVENT][PHASE_START]', { index });
+        if (events[index].event_type === SECURITY_EVENT_TYPE) {
+          try { observations.push({ index, observation: parseSecurityObservation(events[index]) }); }
+          catch (err) {
+            console.error('[SecurityMesh][EVENT][ERROR]', err instanceof Error ? `${err.message}\n${err.stack}` : err);
+            return await quarantine('INVALID_SECURITY_OBSERVATION', 'Observation schema or freshness check failed.');
+          }
+        }
+        console.log('[SecurityMesh][EVENT][PHASE_END]', { index });
+      }
+    }
+    console.log('[SecurityMesh][VALIDATE][PHASE_END]', { observations: observations.length });
+
     const { data: saltData, error: saltErr } = await supabase.rpc("get_vulture_salt");
     if (saltErr) throw saltErr;
     const salt = String(saltData ?? "");
@@ -216,7 +243,7 @@ Deno.serve(async (req) => {
     const issues: SanitizeIssue[] = [];
     const sanitizedEvents = (await sanitize(events, salt, "events", issues)) as Record<string, unknown>[];
     if (issues.length > 0) return await quarantine("SANITIZATION_FAILED", issues.slice(0, 50));
-    const tagged = sanitizedEvents.map((e) => ({ ...e, origin_status: "ACQUIRED_REHABILITATED" }));
+    const tagged: Record<string, unknown>[] = sanitizedEvents.map((e) => ({ ...e, origin_status: "ACQUIRED_REHABILITATED" }));
     console.log(`[VULTURE_SANITIZE_COMPLETE][Trace: ${traceId}] ${tagged.length} events cleaned and normalized.`);
 
     const sanitizedHash = await sha256Hex(canonical(tagged));
@@ -234,6 +261,18 @@ Deno.serve(async (req) => {
     }
     console.log(`[VULTURE_DB_STAGING_END][Trace: ${traceId}] Ledger row ${ledgerRow.id}.`);
 
+    let securityObservationStatus = 'not_applicable';
+    if (observations.length) {
+      console.log('[SecurityMesh][OBSERVATIONS][PHASE_START]');
+      const { error } = await supabase.from('security_threat_observations').upsert(observations.map(({ index, observation }) => ({
+        ledger_id: ledgerRow.id, event_index: index, observation_kind: observation.kind,
+        observed_at: observation.observed_at, ...evaluateSecurityObservation(observation),
+      })), { onConflict: 'ledger_id,event_index', ignoreDuplicates: true });
+      if (error) console.error('[SecurityMesh][OBSERVATIONS][ERROR]', error);
+      securityObservationStatus = error ? 'failed' : 'recorded';
+      console.log('[SecurityMesh][OBSERVATIONS][PHASE_END]', { status: securityObservationStatus });
+    }
+
     // One charge per committed batch at the organization's rate; keyed to the ledger row so retries never double-bill.
     const billing = await chargeServiceUsage(supabase, {
       userId: tenantId, service: "vulture", units: 1, reference: `vulture:${ledgerRow.id}`,
@@ -246,13 +285,14 @@ Deno.serve(async (req) => {
     } else {
       console.log(`[VULTURE_FANOUT_START][Trace: ${traceId}]`);
       const pseudoNodeId = (await sha256Hex(salt + nodeId)).slice(0, 32);
-      const { error: fanErr } = await supabase.from("mesh_telemetry_events").insert(tagged.map((e) => ({
+      const analyticsEvents = tagged.filter((e) => e.event_type !== SECURITY_EVENT_TYPE);
+      const { error: fanErr } = analyticsEvents.length ? await supabase.from("mesh_telemetry_events").insert(analyticsEvents.map((e) => ({
         pseudo_node_id: pseudoNodeId,
         telemetry_category: String((e as any).event_type ?? "MESH_TELEMETRY"),
         payload_data: e,
         data_quality_score: typeof (e as any).hdop === "number" ? 1 / Math.max(Number((e as any).hdop), 1) : 0.99,
         processed_at: new Date().toISOString(),
-      })));
+      }))) : { error: null };
       if (fanErr) console.error(`[VULTURE_FANOUT_ERROR][Trace: ${traceId}] ${fanErr.message}`);
       console.log(`[VULTURE_FANOUT_END][Trace: ${traceId}]`);
     }
@@ -265,6 +305,7 @@ Deno.serve(async (req) => {
     return json({
       status: "staged_for_notarization", ledger_id: ledgerRow.id, trace_id: traceId, node_id: nodeId,
       events_committed: tagged.length, raw_hash: rawHash, sanitized_hash: sanitizedHash, cjis_isolated: cjisIsolated,
+      security_observations: securityObservationStatus,
       billing: { status: billing.status, amount_cr: billing.amount ?? 0, rate_cr: access.rate },
     });
   } catch (err) {
