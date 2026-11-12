@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { AGENT_INFO, eventHeadline, label, sevClass, STAT_INFO, timeAgo } from './securityGlossary';
 import { InfoSheet, SecurityEventSheet, TickLike } from './SecurityEventSheet';
+import { DefenseCoverage, useDefenseCoverage, coverageLabel } from './DefenseCoverage';
+import { DEFENSE_PROFILES } from './defenseProfiles';
 
 // Untyped handle: these tables are newer than the generated types.
 const db = supabase as any;
@@ -25,6 +27,7 @@ const isSerious = (s: string) => s === 'medium' || s === 'high' || s === 'critic
 const ACTIVE_WINDOW_MS = 75 * 60_000;
 
 const CrazyFriendSecurityDashboard = () => {
+  const defenseState = useDefenseCoverage();
   const [ticks, setTicks] = useState<Tick[]>([]);
   const [openThreats, setOpenThreats] = useState<Tick[]>([]);
   const [count24h, setCount24h] = useState(0);
@@ -199,6 +202,8 @@ const CrazyFriendSecurityDashboard = () => {
         ))}
       </div>
 
+      <DefenseCoverage state={defenseState} />
+
       {/* Scrolling ticker strip */}
       {ticks.length > 0 && (
         <div className="overflow-hidden rounded-md border bg-card py-1.5">
@@ -273,18 +278,19 @@ const CrazyFriendSecurityDashboard = () => {
         <TabsContent value="agents" className="mt-2">
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-3">
             {agents.map((a) => (
-              <button key={a.name} onClick={() => setAgentOpen(a.name)} className="rounded-lg border bg-card p-2.5 text-left active:bg-muted/60">
+              <Button variant="outline" key={a.name} onClick={() => setAgentOpen(a.name)} className="block h-auto min-w-0 whitespace-normal rounded-lg bg-card p-2.5 text-left font-normal active:bg-muted/60">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold capitalize">{a.name}</span>
                   <span className={cn('h-2 w-2 rounded-full',
                     a.status === 'alert' ? 'animate-pulse bg-destructive' : a.status === 'active' ? 'bg-primary' : 'bg-muted-foreground/40')} />
                 </div>
-                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{AGENT_INFO[a.name]?.title}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">{AGENT_INFO[a.name]?.title}</div>
+                <div className="mt-1 text-[11px] leading-snug text-muted-foreground">{DEFENSE_PROFILES[a.name]?.threat}</div>
                 <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
                   <span className="capitalize">{a.status}</span>
                   <span>{a.last ? timeAgo(a.last) : '—'}</span>
                 </div>
-              </button>
+              </Button>
             ))}
           </div>
         </TabsContent>
@@ -312,12 +318,22 @@ const CrazyFriendSecurityDashboard = () => {
         description={agentSel && <span className="capitalize">{agentSel.status} · last report {agentSel.last ? `${timeAgo(agentSel.last)} ago` : 'never'}</span>}>
         {agentSel && (
           <>
-            <div className="rounded-lg border bg-card p-3 text-sm">
+            <div className="border-b pb-3 text-sm">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">What it checks</div>
               <p className="mt-1">{AGENT_INFO[agentSel.name]?.watches}</p>
               <div className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">When it raises an alert</div>
               <p className="mt-1">{AGENT_INFO[agentSel.name]?.alertsWhen}</p>
             </div>
+            <section className="space-y-3 border-b pb-3 text-sm">
+              <h3 className="font-semibold">Threat defense profile</h3>
+              <dl className="space-y-3">
+                <div><dt className="text-xs text-muted-foreground">Threat vector</dt><dd className="mt-1">{DEFENSE_PROFILES[agentSel.name]?.threat}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Protection boundary</dt><dd className="mt-1">{DEFENSE_PROFILES[agentSel.name]?.boundary}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Invariant rule</dt><dd className="mt-1">{DEFENSE_PROFILES[agentSel.name]?.invariant}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Enforcement status</dt><dd className="mt-1">{DEFENSE_PROFILES[agentSel.name]?.kind ? `${coverageLabel(defenseState.coverage.find(c => c.kind === DEFENSE_PROFILES[agentSel.name]?.kind))} · Not armed at signer` : 'Scheduled checks · No inline signer enforcement'}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Integration requirement</dt><dd className="mt-1 text-muted-foreground">{DEFENSE_PROFILES[agentSel.name]?.integration}</dd></div>
+              </dl>
+            </section>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Recent reports</div>
             <ul className="divide-y rounded-lg border bg-card">
               {agentSel.recent.length === 0 && <li className="p-3 text-center text-sm text-muted-foreground">No reports yet.</li>}
