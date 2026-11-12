@@ -1,5 +1,12 @@
 # Roadmap
 
+## Crazy Friend threat-defense upgrade
+- [ ] Expand eight agent profiles and show verified coverage separately from signing-boundary enforcement.
+- [ ] Add authenticated, allowlisted mesh security observations, deterministic threat rules and forensic receipt links.
+- [ ] Strengthen adversarial input checks and real-data sweeps without changing protected controllers.
+- [ ] Verify rule tests, deployed intake authorization and desktop/mobile presentation.
+- [ ] Activate external signer, human-intent verifier, cross-chain verifier and threat-feed adapters — requires real external producers and signing-boundary integration.
+
 ## Bundle access and buyer-friendly catalog
 - [x] Correct source-specific dataset projections; seven tests passed, function deployed, failing receipt's corrected database projection returns real measurements, unauthenticated reads return 401. Signed-in viewer verification remains blocked by external unmanaged authentication.
 - [x] Restore canonical database bundle lookup and receipt-authorized real measurement viewing for health, lifestyle and vehicle sources.
