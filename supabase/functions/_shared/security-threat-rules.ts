@@ -15,6 +15,7 @@ const FIELDS: Record<SecurityKind, Record<string, 'number' | 'boolean'>> = {
 export function parseSecurityObservation(value: unknown, now = Date.now()): SecurityObservation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Security observation must be an object.');
   const v = value as Record<string, unknown>;
+  if (Object.keys(v).some(k => !['event_type', 'kind', 'observed_at', 'metrics'].includes(k))) throw new Error('Unknown observation field; raw payloads and identifiers are forbidden.');
   if (!SECURITY_KINDS.includes(v.kind as SecurityKind)) throw new Error('Unknown security observation kind.');
   const kind = v.kind as SecurityKind;
   if (typeof v.observed_at !== 'string') throw new Error('observed_at must be a timestamp.');

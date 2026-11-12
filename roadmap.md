@@ -1,10 +1,11 @@
 # Roadmap
 
 ## Crazy Friend threat-defense upgrade
-- [ ] Expand eight agent profiles and show verified coverage separately from signing-boundary enforcement.
-- [ ] Add authenticated, allowlisted mesh security observations, deterministic threat rules and forensic receipt links.
-- [ ] Strengthen adversarial input checks and real-data sweeps without changing protected controllers.
-- [ ] Verify rule tests, deployed intake authorization and desktop/mobile presentation.
+- [x] Expand eight agent profiles and show observation coverage separately from unverified signing-boundary enforcement.
+- [x] Add registered-node, allowlisted mesh observations and deterministic alerts linked internally to genuine encrypted Vulture receipts; no security observations enter Marketplace analytics.
+- [x] Strengthen normalized adversarial checks, local Mirror rule tests and fail-closed sweep query handling; protected controllers untouched.
+- [x] Eight threat-rule tests and six forensic tests passed; deployed anonymous status and forged node access return 401; page build passes.
+- [ ] Verify signed-in dashboard, observation intake and updated AI analysis — external unmanaged authentication has no test session, and no security producer is registered. Public desktop/mobile checks reach only the splash/sign-in boundary.
 - [ ] Activate external signer, human-intent verifier, cross-chain verifier and threat-feed adapters — requires real external producers and signing-boundary integration.
 
 ## Bundle access and buyer-friendly catalog

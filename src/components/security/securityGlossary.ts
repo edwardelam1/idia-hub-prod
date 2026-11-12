@@ -62,8 +62,8 @@ export const AGENT_INFO: Record<string, AgentInfo> = {
   },
   mirror: {
     name: 'Mirror', title: 'Adversarial red-teaming',
-    watches: 'Every sweep it actually attacks the live protocol like an outsider: reading protected tables while signed out, calling admin-only tools without a role, and using a forged device key.',
-    alertsWhen: 'Any attack gets through. That is always a critical alert.',
+    watches: 'Protected-table exposure, admin-only access refusals, forged device keys at the mesh intake, and local prompt-manipulation matching rules.',
+    alertsWhen: 'An access probe succeeds or a local adversarial matching test fails. Unreachable checks are failures, not proof of protection.',
   },
   insight: {
     name: 'Insight', title: 'Forensic auditability',
