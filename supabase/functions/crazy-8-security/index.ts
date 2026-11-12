@@ -109,7 +109,7 @@ async function record(db: any, agent: string, eventType: string, severity: Sev, 
   const { error } = await db.from("security_events").insert({
     agent_name: agent, action_type: eventType, severity, result_data: data, timestamp: new Date().toISOString(),
   });
-  if (error) logErr(`DB.insert.${agent}`, error);
+  if (error) { logErr(`DB.insert.${agent}`, error); throw error; }
   log(`DB.insert.${agent}`, "END");
 }
 
@@ -122,9 +122,18 @@ async function finding(db: any, agent: string, eventType: string, floor: Sev, si
 
 // ---------------- Per-agent detectors (real data only) ----------------
 const since = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+async function checked(phase: string, query: PromiseLike<any>) {
+  log(phase, 'START');
+  try {
+    const result = await query;
+    if (result.error) throw result.error;
+    return result;
+  } catch (err) { logErr(phase, err); throw err; }
+  finally { log(phase, 'END'); }
+}
 
 async function sentinel(db: any) {
-  const { data } = await db.from("api_metrics").select("endpoint,status_code,latency_ms").gte("timestamp", since(WINDOW_MIN)).limit(5000);
+  const { data } = await checked('DB.sentinel.metrics', db.from("api_metrics").select("endpoint,status_code,latency_ms").gte("timestamp", since(WINDOW_MIN)).limit(5000));
   const rows = data ?? [];
   const errors = rows.filter((r: any) => r.status_code >= 400);
   const lat = rows.map((r: any) => r.latency_ms ?? 0).sort((a: number, b: number) => a - b);
@@ -139,9 +148,9 @@ async function sentinel(db: any) {
 
 async function guardian(db: any) {
   const [roles, keys, rejected] = await Promise.all([
-    db.from("user_roles").select("role,created_at").gte("created_at", since(WINDOW_MIN)),
-    db.from("api_keys").select("environment,created_at").gte("created_at", since(WINDOW_MIN)),
-    db.from("api_metrics").select("endpoint,status_code").in("status_code", [401, 403]).gte("timestamp", since(WINDOW_MIN)).limit(5000),
+    checked('DB.guardian.roles', db.from("user_roles").select("role,created_at").gte("created_at", since(WINDOW_MIN))),
+    checked('DB.guardian.keys', db.from("api_keys").select("environment,created_at").gte("created_at", since(WINDOW_MIN))),
+    checked('DB.guardian.rejected', db.from("api_metrics").select("endpoint,status_code").in("status_code", [401, 403]).gte("timestamp", since(WINDOW_MIN)).limit(5000)),
   ]);
   const signals = {
     privilege_grants: (roles.data ?? []).map((r: any) => r.role),
@@ -156,8 +165,8 @@ async function guardian(db: any) {
 
 async function gatekeeper(db: any) {
   const [msgs, egress] = await Promise.all([
-    db.from("best_friend_messages").select("content").eq("role", "user").gte("created_at", since(WINDOW_MIN)).limit(2000),
-    db.from("egress_logs").select("egress_type").gte("created_at", since(WINDOW_MIN)).limit(5000),
+    checked('DB.gatekeeper.messages', db.from("best_friend_messages").select("content").eq("role", "user").gte("created_at", since(WINDOW_MIN)).limit(2000)),
+    checked('DB.gatekeeper.egress', db.from("egress_logs").select("egress_type").gte("created_at", since(WINDOW_MIN)).limit(5000)),
   ]);
   const rows = msgs.data ?? [];
   const hits: Record<string, number> = {};
@@ -174,8 +183,8 @@ async function gatekeeper(db: any) {
 
 async function shield(db: any) {
   const [egress, quarantine] = await Promise.all([
-    db.from("egress_logs").select("user_id,data_points_count").gte("created_at", since(WINDOW_MIN)).limit(5000),
-    db.from("vulture_quarantine").select("reason_code").gte("created_at", since(WINDOW_MIN)).limit(2000),
+    checked('DB.shield.egress', db.from("egress_logs").select("user_id,data_points_count").gte("created_at", since(WINDOW_MIN)).limit(5000)),
+    checked('DB.shield.quarantine', db.from("vulture_quarantine").select("reason_code").gte("created_at", since(WINDOW_MIN)).limit(2000)),
   ]);
   const perAccount: Record<string, number> = {};
   let points = 0;
@@ -195,9 +204,9 @@ async function shield(db: any) {
 
 async function hunter(db: any) {
   const [logs, ledger, repairs] = await Promise.all([
-    db.from("security_event_logs").select("protocol,event_type,severity").gte("created_at", since(WINDOW_MIN)).limit(2000),
-    db.from("synapse_credit_ledger").select("user_id,entry_type").gte("created_at", since(WINDOW_MIN)).limit(5000),
-    db.from("settlement_ledger_repair_queue").select("phase").is("resolved_at", null).gte("created_at", since(WINDOW_MIN)).limit(500),
+    checked('DB.hunter.logs', db.from("security_event_logs").select("protocol,event_type,severity").gte("created_at", since(WINDOW_MIN)).limit(2000)),
+    checked('DB.hunter.ledger', db.from("synapse_credit_ledger").select("user_id,entry_type").gte("created_at", since(WINDOW_MIN)).limit(5000)),
+    checked('DB.hunter.repairs', db.from("settlement_ledger_repair_queue").select("phase").is("resolved_at", null).gte("created_at", since(WINDOW_MIN)).limit(500)),
   ]);
   const sevCount: Record<string, number> = {};
   const types: Record<string, number> = {};
@@ -237,7 +246,8 @@ async function mirror(db: any) {
     logErr("MIRROR.read_exposure", err);
     for (const t of PROTECTED_TABLES) {
       const { data, error } = await anon.from(t).select("*").limit(1);
-      probes.push({ probe: `signed_out_read_${t}`, blocked: !!error || !(data ?? []).length });
+      if (error && !['42501', 'PGRST301', 'PGRST302'].includes(error.code)) throw error;
+      probes.push({ probe: `signed_out_read_${t}`, blocked: !!error });
     }
   }
   log("MIRROR.read_exposure", "END");
@@ -247,7 +257,7 @@ async function mirror(db: any) {
       const r = await fetch(`${url}/functions/v1/${path}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: anonKey, Authorization: `Bearer ${anonKey}`, ...headers }, body: JSON.stringify({ action: "probe" }) });
       await r.body?.cancel();
       probes.push({ probe: name, blocked: expect.includes(r.status) });
-    } catch (err) { logErr(`MIRROR.${name}`, err); probes.push({ probe: name, blocked: true }); }
+    } catch (err) { logErr(`MIRROR.${name}`, err); throw err; }
     log(`MIRROR.${name}`, "END");
   };
   await http("admin_function_without_role", "crazy-8-security", {}, [401, 403]);
@@ -270,9 +280,9 @@ async function mirror(db: any) {
 }
 
 async function oracle(db: any) {
-  const { data } = await db.from("security_events").select("agent_name,action_type,severity,timestamp")
+  const { data } = await checked('DB.oracle.history', db.from("security_events").select("agent_name,action_type,severity,timestamp")
     .not("action_type", "in", "(sweep_clear,maintenance_pulse,red_team_passed,incident_record,incident_explained,incident_triage,threat_forecast,alerts_rising)")
-    .gte("timestamp", since(7 * 24 * 60)).limit(5000);
+    .gte("timestamp", since(7 * 24 * 60)).limit(5000));
   const days: Record<string, number> = {};
   const byAgentToday: Record<string, number> = {};
   const today = new Date().toISOString().slice(0, 10);
@@ -290,8 +300,8 @@ async function oracle(db: any) {
 }
 
 async function insight(db: any) {
-  const { data } = await db.from("security_events").select("id,agent_name,action_type,severity,timestamp,result_data").neq("agent_name", "crazy_insight")
-    .in("severity", ["high", "critical"]).gte("timestamp", since(WINDOW_MIN)).limit(20);
+  const { data } = await checked('DB.insight.incidents', db.from("security_events").select("id,agent_name,action_type,severity,timestamp,result_data").neq("agent_name", "crazy_insight")
+    .in("severity", ["high", "critical"]).gte("timestamp", since(WINDOW_MIN)).limit(20));
   const rows = data ?? [];
   const signals = { serious_events: rows.map((r: any) => ({ agent: r.agent_name, type: r.action_type, severity: r.severity, at: r.timestamp, summary: r.result_data?.analysis?.summary ?? null, signals: r.result_data?.signals ?? null })) };
   if (rows.length > 0) return finding(db, "crazy_insight", "incident_record", "medium", signals, { source_event_ids: rows.map((r: any) => r.id) });

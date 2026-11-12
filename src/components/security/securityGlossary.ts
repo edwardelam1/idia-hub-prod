@@ -77,7 +77,7 @@ export const agentInfo = (raw: string): AgentInfo =>
 
 export const EVENT_INFO: Record<string, { title: string; meaning: string }> = {
   sweep_clear: { title: 'All clear', meaning: 'The agent finished its 30-minute check and found nothing that needs attention.' },
-  red_team_passed: { title: 'Red-team check: all attacks blocked', meaning: 'Mirror attacked the live protocol like an outsider and every attempt was refused.' },
+  red_team_passed: { title: 'Red-team checks passed', meaning: 'Mirror checked protected-table exposure, access refusals and local adversarial-pattern matching. These tests do not establish inline AI blocking.' },
   red_team_breach: { title: 'Red-team check: an attack got through', meaning: 'Mirror attacked the live protocol and at least one attempt succeeded. A defense has a gap that must be closed now.' },
   alerts_rising: { title: 'Security alerts rising', meaning: 'Oracle sees more alerts today than yesterday and forecasts where risk is building.' },
   threat_forecast: { title: 'Security alerts rising', meaning: 'Oracle sees more serious alerts today than yesterday and expects risk to stay raised.' },
@@ -161,7 +161,7 @@ export function narrativeFromSignals(agentRaw: string, s: Record<string, any> | 
       return `Searched ${fmt(sumObj(sig.log_severity))} security log entries and ${fmt(sig.ledger_entries)} credit ledger entries. ${fmt(sig.open_settlement_failures)} settlements are stuck.`;
     case 'mirror':
       if (sig.probes_run == null) return 'Older report from before red-team testing started.';
-      return `Tried ${fmt(sig.probes_run)} real attacks against the live protocol. ${fmt(sig.probes_blocked)} were blocked${n(sig.probes_run) > n(sig.probes_blocked) ? ` and ${fmt(n(sig.probes_run) - n(sig.probes_blocked))} got through` : ''}.`;
+      return `Completed ${fmt(sig.probes_run)} access and local adversarial-rule checks. ${fmt(sig.probes_blocked)} passed${n(sig.probes_run) > n(sig.probes_blocked) ? ` and ${fmt(n(sig.probes_run) - n(sig.probes_blocked))} failed` : ''}. Local matching tests do not prove inline protection.`;
     case 'oracle':
       if (sig.alerts_today != null) return `Alerts today: ${fmt(sig.alerts_today)}. Yesterday: ${fmt(sig.alerts_yesterday)}. ${n(sig.alerts_today) > n(sig.alerts_yesterday) ? 'Risk is building.' : 'No rising trend.'}`;
       return `Serious alerts today: ${fmt(sig.serious_today)}. Yesterday: ${fmt(sig.serious_yesterday)}.`;
