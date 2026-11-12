@@ -174,7 +174,7 @@ export function useTeamData() {
     const { error, data: newMember } = await supabase.from("employees").insert({
       business_id: businessId,
       name: data.name || "",
-      email: data.email || "",
+      email: data.email || null,
       job_title: data.job_title || null,
       phone: data.phone,
       role: normalizeRole(data.role || "team_member"),
