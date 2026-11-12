@@ -1,5 +1,11 @@
 # Roadmap
 
+## Mobile-first team status, photos, and IDIA KEY input
+- [ ] Put tappable access status first, using genuine grant/revoke dates without changing access actions.
+- [ ] Display linked profile photos through narrowly scoped team identity reads.
+- [ ] Format IDIA KEY dashes and validate format and registered-account matches automatically.
+- [ ] Run focused tests and check mobile layouts; authenticated end-to-end testing requires an available session.
+
 ## Crazy Friend threat-defense upgrade
 - [x] Expand eight agent profiles and show observation coverage separately from unverified signing-boundary enforcement.
 - [x] Add registered-node, allowlisted mesh observations and deterministic alerts linked internally to genuine encrypted Vulture receipts; no security observations enter Marketplace analytics.
