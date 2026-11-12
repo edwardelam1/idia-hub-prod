@@ -3314,6 +3314,60 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_profile_changes: {
+        Row: {
+          action: string
+          business_id: string
+          changed_by: string
+          changed_by_name: string | null
+          created_at: string
+          employee_id: string
+          field: string | null
+          id: string
+          new_value: string | null
+          old_value: string | null
+        }
+        Insert: {
+          action: string
+          business_id: string
+          changed_by: string
+          changed_by_name?: string | null
+          created_at?: string
+          employee_id: string
+          field?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Update: {
+          action?: string
+          business_id?: string
+          changed_by?: string
+          changed_by_name?: string | null
+          created_at?: string
+          employee_id?: string
+          field?: string | null
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_profile_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_profile_changes_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_schedules: {
         Row: {
           created_at: string | null
@@ -13571,6 +13625,7 @@ export type Database = {
         }
         Returns: number
       }
+      can_manage_employee: { Args: { _employee_id: string }; Returns: boolean }
       charge_service_usage: {
         Args: {
           _description?: string
@@ -13616,6 +13671,49 @@ export type Database = {
           user_id: string
           wallet_address: string
         }[]
+      }
+      employee_actor: {
+        Args: { _business_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }
@@ -13751,6 +13849,49 @@ export type Database = {
           metadata: Json
         }[]
       }
+      grant_employee_access: {
+        Args: { _employee_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       grant_hat: {
         Args: { _hat_type: string; _target_user: string }
         Returns: string
@@ -13831,6 +13972,16 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      log_employee_change: {
+        Args: {
+          _action: string
+          _field: string
+          _new: string
+          _old: string
+          _t: Database["public"]["Tables"]["employees"]["Row"]
+        }
+        Returns: undefined
       }
       mask_owner: { Args: { _id: string }; Returns: string }
       mirror_anon_table_exposure: {
@@ -14132,6 +14283,49 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "device_provisioning_blueprints"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_employee_profile: {
+        Args: { _changes: Json; _employee_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
           isOneToOne: true
           isSetofReturn: false
         }
