@@ -52,7 +52,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getBusinessId } from "@/lib/business-access";
 import { ApplyProvisionCodeDialog } from "./ApplyProvisionCodeDialog";
 
-type PlatformRole = "Org Admin" | "Team Lead" | "Team Member";
+type PlatformRole = "org_admin" | "team_lead" | "team_member";
+const ROLE_LABEL: Record<PlatformRole, string> = { org_admin: "Org Admin", team_lead: "Team Lead", team_member: "Team Member" };
 
 interface EmployeeRow {
   id: string;
@@ -78,7 +79,7 @@ export default function TeamManagement() {
   const [loading, setLoading] = useState(true);
 
   const [provisionOpen, setProvisionOpen] = useState(false);
-  const [provisionRole, setProvisionRole] = useState<PlatformRole>("Team Member");
+  const [provisionRole, setProvisionRole] = useState<PlatformRole>("team_member");
   const [nfcArmed, setNfcArmed] = useState(false);
   const [nfcAbort, setNfcAbort] = useState<AbortController | null>(null);
 
@@ -190,7 +191,7 @@ export default function TeamManagement() {
             _platform_role: provisionRole,
           });
           if (error) throw error;
-          toast({ title: "ACA Bound", description: `Provisioned as ${provisionRole}` });
+          toast({ title: "ACA Bound", description: `Provisioned as ${ROLE_LABEL[provisionRole]}` });
           setProvisionOpen(false);
           ctrl.abort();
           setNfcArmed(false);
@@ -277,13 +278,13 @@ export default function TeamManagement() {
   }, [businessId, toast]);
 
   const getRoleBadge = (role: PlatformRole) => {
-    if (role === "Org Admin")
+    if (role === "org_admin")
       return (
         <Badge variant="secondary" className="whitespace-nowrap">
           <Key className="w-3 h-3 mr-1" /> Org Admin
         </Badge>
       );
-    if (role === "Team Lead") return <Badge variant="outline" className="whitespace-nowrap">Team Lead</Badge>;
+    if (role === "team_lead") return <Badge variant="outline" className="whitespace-nowrap">Team Lead</Badge>;
     return <Badge variant="outline" className="whitespace-nowrap text-muted-foreground">Team Member</Badge>;
   };
 
@@ -473,9 +474,9 @@ export default function TeamManagement() {
               <Select value={provisionRole} onValueChange={(v) => setProvisionRole(v as PlatformRole)} disabled={nfcArmed}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Org Admin">Org Admin (Ownership)</SelectItem>
-                  <SelectItem value="Team Lead">Team Lead (Management)</SelectItem>
-                  <SelectItem value="Team Member">Team Member</SelectItem>
+                  <SelectItem value="org_admin">Org Admin (Ownership)</SelectItem>
+                  <SelectItem value="team_lead">Team Lead (Management)</SelectItem>
+                  <SelectItem value="team_member">Team Member</SelectItem>
                 </SelectContent>
               </Select>
             </div>

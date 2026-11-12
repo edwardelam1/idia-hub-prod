@@ -13,6 +13,23 @@ const DEFAULT_BUSINESS_ID = "550e8400-e29b-41d4-a716-446655440000";
  */
 export async function getBusinessId(): Promise<string> {
   try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: emp } = await (supabase as any)
+        .from('employees')
+        .select('business_id')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (emp?.business_id) return emp.business_id;
+    }
+  } catch {
+    // fall through
+  }
+
+  try {
     const { data: businessAccess, error: businessError } = await supabase
       .rpc('get_user_business_access');
 
