@@ -11,13 +11,12 @@ import {
   Wallet,
   Zap,
   TrendingUp,
-  Copy,
-  Check,
 } from "lucide-react";
 import SynapseVisualizer from "@/components/visualizer/SynapseVisualizer";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import { useUniswapPoolStats } from "@/hooks/useUniswapPoolStats";
 import { deriveIdiaUsdPrice } from "@/lib/idia-price";
+import ShareIdiaKeyDialog from "@/components/identity/ShareIdiaKeyDialog";
 import NFTRadioBanner from "@/components/liquidity/NFTRadioBanner";
 
 const IndividualDashboard = () => {
@@ -25,7 +24,6 @@ const IndividualDashboard = () => {
   const { protocolState, isLoading: creditsLoading } = useSynapseCredits();
   const { balance: walletBalance } = useWalletBalance();
   const { data: uniswapPools } = useUniswapPoolStats();
-  const [guidCopied, setGuidCopied] = useState(false);
 
   // ========================================================================
   // IDENTITY RECONCILIATION: Resolved GUID Bridge
@@ -74,26 +72,7 @@ const IndividualDashboard = () => {
           <h1 className="text-xl font-bold text-foreground tracking-tight leading-none">
             {piiData?.displayName ? `${piiData.displayName}'s IDIA Hub` : "My IDIA Hub"}
           </h1>
-          <p className="text-[10px] text-muted-foreground mt-1 font-mono break-all flex items-start gap-1">
-            <span>
-              IDIA KEY: <span className="text-primary">{activeUserId ?? "—"}</span>
-            </span>
-            {activeUserId && (
-              <button
-                type="button"
-                aria-label="Copy IDIA KEY"
-                title="Copy IDIA KEY"
-                onClick={() => {
-                  navigator.clipboard.writeText(activeUserId);
-                  setGuidCopied(true);
-                  setTimeout(() => setGuidCopied(false), 1500);
-                }}
-                className="text-muted-foreground hover:text-primary transition-colors shrink-0"
-              >
-                {guidCopied ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3" />}
-              </button>
-            )}
-          </p>
+          {activeUserId && <ShareIdiaKeyDialog idiaKey={activeUserId} accountLabel={piiData?.displayName} />}
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="font-mono text-[9px] border-primary/20 text-primary py-0 h-5">
