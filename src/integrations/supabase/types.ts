@@ -9365,6 +9365,32 @@ export type Database = {
         }
         Relationships: []
       }
+      security_observation_nodes: {
+        Row: {
+          created_at: string
+          node_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          node_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          node_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_observation_nodes_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: true
+            referencedRelation: "mesh_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_preferences: {
         Row: {
           aegis_protocol: boolean | null
