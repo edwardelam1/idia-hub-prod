@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accessStatusDate, formatIdiaKey, IDIA_KEY_RE } from "./team-presentation";
+import { accessStatusDate, formatIdiaKey, IDIA_KEY_RE } from "../src/lib/team-presentation";
 
 describe("IDIA KEY entry", () => {
   test("inserts 8-4-4-4-12 dashes automatically", () => {
