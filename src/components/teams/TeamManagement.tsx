@@ -86,6 +86,10 @@ export default function TeamManagement() {
   const [pendingRevokeId, setPendingRevokeId] = useState<string | null>(null);
 
   const [provisionCodeTarget, setProvisionCodeTarget] = useState<EmployeeRow | null>(null);
+  const [guestOpen, setGuestOpen] = useState(false);
+  const [issuedGuest, setIssuedGuest] = useState<EmployeeRow | null>(null);
+  const [issuing, setIssuing] = useState(false);
+  const [filter, setFilter] = useState<"all" | "life" | "guest">("all");
 
   // Resolve active business
   useEffect(() => {
@@ -221,12 +225,15 @@ export default function TeamManagement() {
     const inst = newInstanceId();
     console.log(`[BEGIN: TeamManagement.handleProvisionEphemeral] instance=${inst}`);
     if (!businessId) return;
-    const { error } = await (supabase as any).rpc("provision_ephemeral_employee", { _business_id: businessId });
+    setIssuing(true);
+    const { data, error } = await (supabase as any).rpc("provision_ephemeral_employee", { _business_id: businessId });
+    setIssuing(false);
     if (error) {
+      console.error(`[TeamManagement.handleProvisionEphemeral] instance=${inst}`, error.message);
       toast({ title: "Failed to Issue Ephemeral Profile", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Ephemeral Profile Issued", description: "Unauthenticated Team Member added." });
-      setProvisionOpen(false);
+      toast({ title: "Guest Account Issued", description: data?.name ?? "Guest added." });
+      setIssuedGuest(data ? { ...data, platform_guid: null } : null);
     }
     console.log(`[END: TeamManagement.handleProvisionEphemeral] instance=${inst}`);
   }, [businessId, toast]);
@@ -272,206 +279,178 @@ export default function TeamManagement() {
   const getRoleBadge = (role: PlatformRole) => {
     if (role === "Org Admin")
       return (
-        <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100">
+        <Badge variant="secondary" className="whitespace-nowrap">
           <Key className="w-3 h-3 mr-1" /> Org Admin
         </Badge>
       );
-    if (role === "Team Lead") return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Team Lead</Badge>;
-    return <Badge className="bg-slate-100 text-slate-800 hover:bg-slate-100">Team Member</Badge>;
+    if (role === "Team Lead") return <Badge variant="outline" className="whitespace-nowrap">Team Lead</Badge>;
+    return <Badge variant="outline" className="whitespace-nowrap text-muted-foreground">Team Member</Badge>;
   };
 
+  const counts = {
+    all: rows.length,
+    life: rows.filter((r) => !r.is_ephemeral).length,
+    guest: rows.filter((r) => r.is_ephemeral).length,
+  };
+  const visible = rows.filter((r) => (filter === "all" ? true : filter === "guest" ? r.is_ephemeral : !r.is_ephemeral));
+
+  const statusLine = (u: EmployeeRow) =>
+    u.aca_secured && u.platform_guid ? (
+      <span className="flex items-center gap-1 text-primary text-xs font-medium">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> ACA Secured
+        <span className="font-mono text-[10px] text-muted-foreground ml-1">
+          idx-{u.platform_guid.slice(0, 4)}-{u.platform_guid.slice(9, 13)}
+        </span>
+      </span>
+    ) : u.is_ephemeral ? (
+      <span className="flex items-center gap-1 text-muted-foreground text-xs font-medium">
+        <Ghost className="h-3.5 w-3.5 shrink-0" /> Guest access
+      </span>
+    ) : (
+      <span className="flex items-center gap-1 text-destructive text-xs font-medium">
+        <AlertCircle className="h-3.5 w-3.5 shrink-0" /> Pending ACA Link
+      </span>
+    );
+
+  const actionsMenu = (u: EmployeeRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
+          <span className="sr-only">Open menu</span>
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" collisionPadding={12}>
+        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        <DropdownMenuItem onClick={() => setProvisionCodeTarget(u)}>
+          <KeyRound className="h-4 w-4 mr-2" /> Apply Provisioning Code
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="text-destructive" onClick={() => handleRevoke(u.id)}>
+          Revoke Access
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-4 sm:space-y-6 max-w-full overflow-x-hidden">
+      <div className="space-y-3">
         <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-            <Building2 className="h-8 w-8 text-primary" />
-            Enterprise Team Management
+          <h1 className="text-xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
+            <Building2 className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
+            Team Management
           </h1>
-          <p className="text-muted-foreground mt-1">
-            PII-free 3-tier hierarchy. Permanent members must hold an active Life Account.
+          <p className="text-sm text-muted-foreground mt-1">
+            Permanent members hold a Life Account. Guests are temporary, PII-free profiles.
           </p>
         </div>
-
-        <Dialog
-          open={provisionOpen}
-          onOpenChange={(o) => {
-            if (!o) cancelNfc();
-            setProvisionOpen(o);
-          }}
-        >
-          <Button onClick={() => setProvisionOpen(true)}>
-            <UserPlus className="mr-2 h-4 w-4" />
-            Provision Access
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+          <Button onClick={() => setProvisionOpen(true)} className="w-full sm:w-auto">
+            <Nfc className="mr-2 h-4 w-4" /> Pair via NFC
           </Button>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Nfc className="h-5 w-5 text-primary" /> Provision Access
-              </DialogTitle>
-              <DialogDescription>
-                Tap an Life-issued NFC card to bind an existing ACA. No PII is collected. For unauthenticated day
-                workers, issue an Ephemeral Profile.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-2">
-              <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <p>
-                  Every organization must keep at least one Org Admin. Revoking the last Org Admin will trigger
-                  organization deletion.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Platform Role</Label>
-                <Select
-                  value={provisionRole}
-                  onValueChange={(v) => setProvisionRole(v as PlatformRole)}
-                  disabled={nfcArmed}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Org Admin">Org Admin (Ownership)</SelectItem>
-                    <SelectItem value="Team Lead">Team Lead (Management)</SelectItem>
-                    <SelectItem value="Team Member">Team Member (Non-management)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {nfcArmed ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-6 border rounded-lg bg-muted/30">
-                  <Radio className="h-8 w-8 text-primary animate-pulse" />
-                  <p className="text-sm font-medium">Listening for ACA tap…</p>
-                  <p className="text-xs text-muted-foreground">Hold the Life by IDIA card to the device.</p>
-                  <Button variant="ghost" size="sm" onClick={cancelNfc}>
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <Button onClick={handleNfcProvisioning} className="w-full" disabled={!businessId}>
-                  <Nfc className="mr-2 h-4 w-4" /> Trigger NFC Pairing
-                </Button>
-              )}
-            </div>
-
-            <DialogFooter className="flex-col sm:flex-col gap-2">
-              <div className="w-full border-t pt-3">
-                <p className="text-xs text-muted-foreground mb-2">No NFC available or temporary worker?</p>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={handleProvisionEphemeral}
-                  disabled={!businessId || nfcArmed}
-                >
-                  <Ghost className="mr-2 h-4 w-4" /> Issue Ephemeral Profile (Guest Account)
-                </Button>
-              </div>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <Button variant="outline" onClick={() => setGuestOpen(true)} className="w-full sm:w-auto" disabled={!businessId}>
+            <Ghost className="mr-2 h-4 w-4" /> Add Guest
+          </Button>
+        </div>
       </div>
 
-      <Card>
+      <div className="grid grid-cols-3 gap-2">
+        {([
+          ["all", "All", counts.all],
+          ["life", "Members", counts.life],
+          ["guest", "Guests", counts.guest],
+        ] as const).map(([key, label, n]) => (
+          <button
+            key={key}
+            onClick={() => setFilter(key)}
+            className={`rounded-lg border p-2 sm:p-3 text-left transition-colors ${
+              filter === key ? "border-primary bg-primary/10" : "bg-card hover:bg-muted/40"
+            }`}
+          >
+            <p className="text-lg sm:text-2xl font-bold text-foreground leading-none">{n}</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 truncate">{label}</p>
+          </button>
+        ))}
+      </div>
+
+      {/* Mobile cards */}
+      <div className="md:hidden space-y-2">
+        {loading ? (
+          <div className="py-10 text-center text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading team…
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="py-10 px-4 text-center text-sm text-muted-foreground border rounded-lg">
+            No profiles here yet.
+          </div>
+        ) : (
+          visible.map((u) => (
+            <div key={u.id} className="flex items-start gap-3 rounded-xl border bg-card p-3">
+              <Avatar className="h-10 w-10 shrink-0">
+                <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
+                  {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="font-medium text-foreground truncate">{u.name}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {getRoleBadge(u.platform_role)}
+                  {u.status !== "active" && <Badge variant="destructive" className="capitalize">{u.status}</Badge>}
+                </div>
+                {statusLine(u)}
+              </div>
+              {actionsMenu(u)}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <Card className="hidden md:block">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" />
-            Active Profiles
+            <Users className="h-5 w-5 text-primary" /> Active Profiles
           </CardTitle>
-          <CardDescription>
-            All members in this organization. ACA-secured rows resolve to a verified Life by IDIA identity.
-          </CardDescription>
+          <CardDescription>ACA-secured rows resolve to a verified Life by IDIA identity.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-muted-foreground bg-muted/50 uppercase">
                 <tr>
-                  <th className="px-6 py-4 font-medium">User Profile</th>
-                  <th className="px-6 py-4 font-medium">Platform Role</th>
-                  <th className="px-6 py-4 font-medium">ACA Status</th>
-                  <th className="px-6 py-4 font-medium text-right">Actions</th>
+                  <th className="px-4 py-3 font-medium">User Profile</th>
+                  <th className="px-4 py-3 font-medium">Platform Role</th>
+                  <th className="px-4 py-3 font-medium">ACA Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-muted-foreground">
-                      <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading roster…
-                    </td>
-                  </tr>
-                ) : rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-muted-foreground">
-                      No profiles yet. Use "Provision Access" to add your first member.
-                    </td>
-                  </tr>
+                  <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                    <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading team…
+                  </td></tr>
+                ) : visible.length === 0 ? (
+                  <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">No profiles here yet.</td></tr>
                 ) : (
-                  rows.map((u) => (
-                    <tr key={u.id} className="bg-background hover:bg-muted/20 transition-colors">
-                      <td className="px-6 py-4">
+                  visible.map((u) => (
+                    <tr key={u.id} className="bg-background hover:bg-muted/20">
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarFallback
-                              className={u.is_ephemeral ? "bg-amber-100 text-amber-700" : "bg-primary/10 text-primary"}
-                            >
+                            <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
                               {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <p className="font-medium text-foreground">{u.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {u.is_ephemeral ? "Guest Account" : "Life Member"}
-                            </p>
+                            <p className="text-xs text-muted-foreground">{u.is_ephemeral ? "Guest Account" : "Life Member"}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">{getRoleBadge(u.platform_role)}</td>
-                      <td className="px-6 py-4">
-                        {u.aca_secured && u.platform_guid ? (
-                          <div className="flex flex-col">
-                            <span className="flex items-center gap-1 text-green-600 font-medium text-xs">
-                              <ShieldCheck className="h-4 w-4" /> ACA Secured
-                            </span>
-                            <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                              idx-{u.platform_guid.slice(0, 4)}-{u.platform_guid.slice(9, 13)}
-                            </span>
-                          </div>
-                        ) : u.is_ephemeral ? (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
-                            <Ghost className="h-3 w-3 mr-1" /> Unauthenticated / Ephemeral Access
-                          </Badge>
-                        ) : (
-                          <span className="flex items-center gap-1 text-amber-600 font-medium text-xs">
-                            <AlertCircle className="h-4 w-4" /> Pending ACA Link
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Open menu</span>
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem disabled>Edit Role</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setProvisionCodeTarget(u)}>
-                              <KeyRound className="h-4 w-4 mr-2" /> Apply Provisioning Code
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled>View Telemetry Log</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-destructive" onClick={() => handleRevoke(u.id)}>
-                              Revoke Access
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
+                      <td className="px-4 py-3">{getRoleBadge(u.platform_role)}</td>
+                      <td className="px-4 py-3">{statusLine(u)}</td>
+                      <td className="px-4 py-3 text-right">{actionsMenu(u)}</td>
                     </tr>
                   ))
                 )}
@@ -480,6 +459,76 @@ export default function TeamManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* NFC pairing */}
+      <Dialog open={provisionOpen} onOpenChange={(o) => { if (!o) cancelNfc(); setProvisionOpen(o); }}>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 rounded-xl">
+          <DialogHeader className="text-left">
+            <DialogTitle className="flex items-center gap-2"><Nfc className="h-5 w-5 text-primary" /> Pair via NFC</DialogTitle>
+            <DialogDescription>Tap a Life by IDIA card to add a verified member. No personal details are collected.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Platform Role</Label>
+              <Select value={provisionRole} onValueChange={(v) => setProvisionRole(v as PlatformRole)} disabled={nfcArmed}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Org Admin">Org Admin (Ownership)</SelectItem>
+                  <SelectItem value="Team Lead">Team Lead (Management)</SelectItem>
+                  <SelectItem value="Team Member">Team Member</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {nfcArmed ? (
+              <div className="flex flex-col items-center gap-2 py-6 border rounded-lg bg-muted/30 text-center">
+                <Radio className="h-8 w-8 text-primary animate-pulse" />
+                <p className="text-sm font-medium">Listening for card tap…</p>
+                <Button variant="ghost" size="sm" onClick={cancelNfc}>Cancel</Button>
+              </div>
+            ) : (
+              <Button onClick={handleNfcProvisioning} className="w-full" disabled={!businessId}>
+                <Nfc className="mr-2 h-4 w-4" /> Start Pairing
+              </Button>
+            )}
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              Keep at least one Org Admin. Revoking the last one deletes the organization.
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Guest / ephemeral profile */}
+      <Dialog open={guestOpen} onOpenChange={(o) => { setGuestOpen(o); if (!o) setIssuedGuest(null); }}>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 rounded-xl">
+          <DialogHeader className="text-left">
+            <DialogTitle className="flex items-center gap-2"><Ghost className="h-5 w-5 text-primary" /> Issue Guest Account</DialogTitle>
+            <DialogDescription>
+              An ephemeral profile for day workers or contractors without a Life Account. It holds no personal details and is added as a Team Member.
+            </DialogDescription>
+          </DialogHeader>
+          {issuedGuest ? (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 text-center space-y-1">
+                <Ghost className="h-8 w-8 mx-auto text-primary" />
+                <p className="font-semibold text-foreground break-words">{issuedGuest.name}</p>
+                <p className="text-xs text-muted-foreground">Active · Team Member</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => { setProvisionCodeTarget(issuedGuest); setGuestOpen(false); setIssuedGuest(null); }}>
+                  <KeyRound className="mr-2 h-4 w-4" /> Apply Code
+                </Button>
+                <Button onClick={() => setIssuedGuest(null)}>Issue Another</Button>
+              </div>
+            </div>
+          ) : (
+            <Button className="w-full" onClick={handleProvisionEphemeral} disabled={!businessId || issuing}>
+              {issuing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Ghost className="mr-2 h-4 w-4" />}
+              Issue Guest Account
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={deleteOrgOpen} onOpenChange={setDeleteOrgOpen}>
         <AlertDialogContent>
