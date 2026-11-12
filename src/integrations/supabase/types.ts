@@ -3532,7 +3532,7 @@ export type Database = {
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -3566,7 +3566,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
-          email: string
+          email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           hire_date?: string | null
@@ -3600,7 +3600,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
-          email?: string
+          email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           hire_date?: string | null
@@ -13882,7 +13882,7 @@ export type Database = {
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -13925,7 +13925,7 @@ export type Database = {
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
@@ -14003,7 +14003,7 @@ export type Database = {
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
-          email: string
+          email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           hire_date: string | null
