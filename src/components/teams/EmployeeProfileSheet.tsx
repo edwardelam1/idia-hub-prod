@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AccessStatus } from "./AccessStatus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { History, Loader2, Lock, ShieldOff, ShieldCheck } from "lucide-react";
+import { History, Loader2, Lock, ShieldOff, ShieldCheck, Ghost, UserCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -20,6 +21,8 @@ export interface ProfileTarget {
   platform_role: PlatformRole;
   status: string;
   is_ephemeral: boolean;
+  avatar_url?: string | null;
+  status_changed_at?: string | null;
 }
 
 interface Change {
@@ -101,11 +104,17 @@ export function EmployeeProfileSheet({
     <Sheet open={!!target} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto p-4 sm:p-6">
         <SheetHeader className="text-left">
-          <SheetTitle className="flex items-center gap-2 pr-6">
-            <span className="truncate">{target?.name}</span>
-            {revoked ? <Badge variant="destructive">Revoked</Badge> : <Badge variant="secondary">Active</Badge>}
-          </SheetTitle>
-          <SheetDescription>{target?.is_ephemeral ? "Guest account" : "Life by IDIA member"}</SheetDescription>
+          <div className="flex items-start gap-3 pr-6">
+            {target && <AccessStatus status={target.status} date={target.status_changed_at} name={target.name} category />}
+            <Avatar className="h-12 w-12 shrink-0 mt-5">
+              {!target?.is_ephemeral && target?.avatar_url && <AvatarImage src={target.avatar_url} alt={target.name} />}
+              <AvatarFallback>{target?.is_ephemeral ? <Ghost className="h-6 w-6" /> : <UserCircle2 className="h-6 w-6" />}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 mt-5">
+              <SheetTitle className="break-words">{target?.name}</SheetTitle>
+              <SheetDescription>{target?.is_ephemeral ? "Guest account" : "Life by IDIA member"}</SheetDescription>
+            </div>
+          </div>
         </SheetHeader>
 
         {loading ? (

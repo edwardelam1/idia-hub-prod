@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { IDIA_KEY_RE as UUID_RE, formatIdiaKey, accessStatusDate } from "@/lib/team-presentation";
+import { AccessStatus } from "./AccessStatus";
 import { useToast } from "@/hooks/use-toast";
 import {
   Users,
@@ -71,6 +72,8 @@ interface EmployeeRow {
   aca_secured: boolean;
   platform_guid?: string | null;
   created_at: string;
+  avatar_url?: string | null;
+  status_changed_at?: string | null;
 }
 
 const NDEFReaderAvailable = (): boolean => typeof window !== "undefined" && "NDEFReader" in window;
@@ -89,6 +92,8 @@ export default function TeamManagement() {
   const [addMode, setAddMode] = useState<"manual" | "nfc">("manual");
   const [manualKey, setManualKey] = useState("");
   const [manualBusy, setManualBusy] = useState(false);
+  const [keyInputInvalid, setKeyInputInvalid] = useState(false);
+  const [keyCheck, setKeyCheck] = useState<{ key: string; state: "checking" | "available" | "error"; message: string } | null>(null);
   const [nfcAbort, setNfcAbort] = useState<AbortController | null>(null);
 
   const [deleteOrgOpen, setDeleteOrgOpen] = useState(false);
@@ -132,16 +137,20 @@ export default function TeamManagement() {
         setLoading(false);
         return;
       }
-      const userIds = (emps ?? []).map((e: any) => e.user_id).filter(Boolean);
-      let guidMap = new Map<string, string>();
-      if (userIds.length > 0) {
-        const { data: profs } = await (supabase as any)
-          .from("profiles")
-          .select("user_id,platform_guid")
-          .in("user_id", userIds);
-        (profs ?? []).forEach((p: any) => guidMap.set(p.user_id, p.platform_guid));
-      }
-      setRows((emps ?? []).map((e: any) => ({ ...e, platform_guid: e.user_id ? guidMap.get(e.user_id) : null })));
+      const [{ data: identities, error: identityError }, { data: history, error: historyError }] = await Promise.all([
+        supabase.rpc("get_team_identity_display", { _business_id: bId }),
+        supabase.from("employee_profile_changes").select("employee_id,action,field,new_value,created_at")
+          .eq("business_id", bId).eq("field", "status").order("created_at", { ascending: false }),
+      ]);
+      if (identityError || historyError) toast({ title: "Some profile details couldn't load", description: "Refresh to retry photos and access dates.", variant: "destructive" });
+      const identityMap = new Map((identities ?? []).map(p => [p.user_id, p]));
+      const roster = (emps ?? []).map((e: EmployeeRow) => ({ ...e,
+        platform_guid: e.user_id ? identityMap.get(e.user_id)?.platform_guid : null,
+        avatar_url: e.user_id ? identityMap.get(e.user_id)?.avatar_url : null,
+        status_changed_at: historyError ? null : accessStatusDate(e.status, e.created_at, (history ?? []).filter(c => c.employee_id === e.id)),
+      }));
+      setRows(roster);
+      setProfileTarget(p => p ? roster.find((r: EmployeeRow) => r.id === p.id) ?? p : null);
       setLoading(false);
     },
     [toast],
@@ -172,11 +181,34 @@ export default function TeamManagement() {
           ? "Only an Org Admin can provision team members."
           : msg;
 
+  const updateManualKey = (input: string) => {
+    const formatted = formatIdiaKey(input);
+    setManualKey(formatted.value);
+    setKeyInputInvalid(formatted.invalid);
+    setKeyCheck(null);
+  };
+
+  useEffect(() => {
+    if (!provisionOpen || addMode !== "manual" || !businessId || keyInputInvalid || !UUID_RE.test(manualKey)) return;
+    let cancelled = false;
+    setKeyCheck({ key: manualKey, state: "checking", message: "Checking account…" });
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.rpc("validate_team_member_key", { _business_id: businessId, _platform_guid: manualKey });
+      if (cancelled) return;
+      const message = error ? friendlyProvisionError(error.message) : data === "not_found"
+        ? "No Life by IDIA account matches this IDIA KEY. Confirm it with the employee."
+        : data === "already_provisioned" ? "This account is already on your team. Use Grant Access if revoked."
+        : data === "available" ? "Life by IDIA account found" : "Couldn't verify this key. Try again.";
+      setKeyCheck({ key: manualKey, state: !error && data === "available" ? "available" : "error", message });
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [manualKey, keyInputInvalid, businessId, provisionOpen, addMode]);
+
   const handleManualProvisioning = useCallback(async () => {
     const key = manualKey.replace(/\s+/g, "").toLowerCase();
     console.log("[PHASE_START] TeamManagement.manualProvision");
     if (!businessId) return;
-    if (!UUID_RE.test(key)) {
+    if (keyInputInvalid || !UUID_RE.test(key) || keyCheck?.key !== key || keyCheck.state !== "available") {
       toast({ title: "Invalid IDIA KEY", description: "Enter the full 36-character IDIA KEY.", variant: "destructive" });
       return;
     }
@@ -190,6 +222,7 @@ export default function TeamManagement() {
       if (error) throw error;
       toast({ title: "Member Added", description: `Provisioned as ${ROLE_LABEL[provisionRole]}` });
       setManualKey("");
+      setKeyCheck(null);
       setProvisionOpen(false);
       await loadRoster(businessId);
       console.log("[PHASE_END] TeamManagement.manualProvision");
@@ -199,12 +232,12 @@ export default function TeamManagement() {
     } finally {
       setManualBusy(false);
     }
-  }, [businessId, manualKey, provisionRole, toast, loadRoster]);
+  }, [businessId, manualKey, keyInputInvalid, keyCheck, provisionRole, toast, loadRoster]);
 
   const pasteKey = async () => {
     try {
       const t = await navigator.clipboard.readText();
-      setManualKey(t.trim());
+      updateManualKey(t);
     } catch {
       toast({ title: "Clipboard blocked", description: "Long-press the field and paste instead." });
     }
@@ -389,13 +422,6 @@ export default function TeamManagement() {
   const myRole = (rows.find((r) => r.user_id && r.user_id === myUserId && r.status === "active")?.platform_role ?? null) as PlatformRole | null;
   const canManage = (u: EmployeeRow) => myRole === "org_admin" || (myRole === "team_lead" && u.platform_role !== "org_admin");
 
-  const accessBadge = (u: EmployeeRow) =>
-    u.status === "active" ? (
-      <Badge variant="secondary" className="whitespace-nowrap gap-1"><ShieldCheck className="h-3 w-3" />Active</Badge>
-    ) : (
-      <Badge variant="destructive" className="whitespace-nowrap gap-1"><Lock className="h-3 w-3" />Revoked</Badge>
-    );
-
   const actionsMenu = (u: EmployeeRow) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -472,7 +498,7 @@ export default function TeamManagement() {
       </div>
 
       {/* Mobile cards */}
-      <div className="md:hidden space-y-2">
+      <div className="lg:hidden space-y-2">
         {loading ? (
           <div className="py-10 text-center text-sm text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading team…
@@ -483,20 +509,21 @@ export default function TeamManagement() {
           </div>
         ) : (
           visible.map((u) => (
-            <div key={u.id} className={`flex items-start gap-3 rounded-xl border p-3 ${u.status === "active" ? "bg-card" : "bg-destructive/5 border-destructive/40"}`}>
-              <Avatar className="h-10 w-10 shrink-0">
+            <div key={u.id} className={`flex items-start gap-2 rounded-lg border p-3 ${u.status === "active" ? "bg-card" : "bg-destructive/5 border-destructive/40"}`}>
+              <AccessStatus status={u.status} date={u.status_changed_at} name={u.name} category />
+              <Avatar className="h-9 w-9 shrink-0 mt-5">
+                {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
                 <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
                   {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
                 </AvatarFallback>
               </Avatar>
-              <button type="button" onClick={() => setProfileTarget(u)} className="min-w-0 flex-1 space-y-1.5 text-left">
+              <Button variant="ghost" type="button" onClick={() => setProfileTarget(u)} className="min-w-0 flex-1 h-auto p-0 mt-5 block space-y-1.5 text-left whitespace-normal">
                 <p className={`font-medium truncate ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {getRoleBadge(u.platform_role)}
-                  {accessBadge(u)}
                 </div>
                 {statusLine(u)}
-              </button>
+              </Button>
               {accessBusy === u.id ? <Loader2 className="h-4 w-4 m-2.5 animate-spin" /> : actionsMenu(u)}
             </div>
           ))
@@ -504,7 +531,7 @@ export default function TeamManagement() {
       </div>
 
       {/* Desktop table */}
-      <Card className="hidden md:block">
+      <Card className="hidden lg:block">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" /> Active Profiles
@@ -516,6 +543,7 @@ export default function TeamManagement() {
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-muted-foreground bg-muted/50 uppercase">
                 <tr>
+                  <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">User Profile</th>
                   <th className="px-4 py-3 font-medium">Platform Role</th>
                   <th className="px-4 py-3 font-medium">ACA Status</th>
@@ -524,17 +552,19 @@ export default function TeamManagement() {
               </thead>
               <tbody className="divide-y">
                 {loading ? (
-                  <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
+                  <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading team…
                   </td></tr>
                 ) : visible.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">No profiles here yet.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No profiles here yet.</td></tr>
                 ) : (
                   visible.map((u) => (
                     <tr key={u.id} className={u.status === "active" ? "bg-background hover:bg-muted/20" : "bg-destructive/5"}>
+                      <td className="px-4 py-3 align-top"><AccessStatus status={u.status} date={u.status_changed_at} name={u.name} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
+                            {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
                             <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
                               {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
                             </AvatarFallback>
@@ -545,7 +575,7 @@ export default function TeamManagement() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{getRoleBadge(u.platform_role)}{accessBadge(u)}</div></td>
+                      <td className="px-4 py-3">{getRoleBadge(u.platform_role)}</td>
                       <td className="px-4 py-3">{statusLine(u)}</td>
                       <td className="px-4 py-3 text-right">{accessBusy === u.id ? <Loader2 className="h-4 w-4 animate-spin inline" /> : actionsMenu(u)}</td>
                     </tr>
@@ -596,7 +626,11 @@ export default function TeamManagement() {
                   <Input
                     id="idia-key-input"
                     value={manualKey}
-                    onChange={(e) => setManualKey(e.target.value)}
+                    onChange={(e) => updateManualKey(e.target.value)}
+                    onPaste={(e) => { e.preventDefault(); updateManualKey(e.clipboardData.getData("text")); }}
+                    aria-invalid={keyInputInvalid || keyCheck?.state === "error" || (manualKey.length > 0 && !UUID_RE.test(manualKey))}
+                    aria-describedby="idia-key-feedback"
+                    disabled={manualBusy}
                     placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                     autoComplete="off"
                     autoCapitalize="off"
@@ -607,10 +641,12 @@ export default function TeamManagement() {
                     <ClipboardPaste className="h-4 w-4" />
                   </Button>
                 </div>
-                {manualKey && !UUID_RE.test(manualKey.replace(/\s+/g, "")) && (
-                  <p className="text-xs text-destructive">Needs the full 36-character key.</p>
-                )}
-                <Button onClick={handleManualProvisioning} className="w-full" disabled={!businessId || manualBusy || !UUID_RE.test(manualKey.replace(/\s+/g, ""))}>
+                <p id="idia-key-feedback" aria-live="polite" className={`min-h-4 text-xs break-words ${keyInputInvalid || keyCheck?.state === "error" ? "text-destructive" : keyCheck?.state === "available" ? "text-success" : "text-muted-foreground"}`}>
+                  {keyInputInvalid ? "Invalid IDIA KEY. Use exactly 32 hexadecimal characters (0–9, A–F)."
+                    : manualKey && !UUID_RE.test(manualKey) ? `Incomplete: ${manualKey.replace(/-/g, "").length} / 32 characters entered`
+                    : keyCheck?.key === manualKey ? keyCheck.message : ""}
+                </p>
+                <Button onClick={handleManualProvisioning} className="w-full" disabled={!businessId || manualBusy || keyInputInvalid || !UUID_RE.test(manualKey) || keyCheck?.key !== manualKey || keyCheck?.state !== "available"}>
                   {manualBusy ? "Adding…" : <><UserPlus className="mr-2 h-4 w-4" /> Add to Team</>}
                 </Button>
               </div>
