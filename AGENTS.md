@@ -1,5 +1,8 @@
 # Architecture decisions
 
+- Team identity display uses a narrowly projected, active-business-scoped RPC rather than widening profiles RLS; key availability checks require an active org_admin employee and never provision accounts or return personal fields.
+- Share IDIA KEY formatting and access-date resolution in tested presentation helpers; access timestamps derive from matching audit events and unknown revocation dates remain unknown.
+
 - Marketplace bundles retain their canonical ID when refreshed or reactivated; buyer-facing copy is derived from actual stream metadata, and purchased measurement reads require an owner-matched egress receipt with explicit table-specific safe-field projections (never positional slices of a cross-source list) so neither archival nor client stubs break access or expose contributor payloads.
 
 - Trading Desk overview uses existing set-based staging RPCs and explicit owner-filtered API/receipt queries with Realtime invalidation and 30-second refresh; unavailable values stay unknown rather than showing fabricated activity or compliance claims.
