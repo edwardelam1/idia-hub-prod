@@ -23,6 +23,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { UserPlus, KeyRound, ClipboardPaste } from "lucide-react";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { useToast } from "@/hooks/use-toast";
 import {
   Users,
@@ -81,6 +84,9 @@ export default function TeamManagement() {
   const [provisionOpen, setProvisionOpen] = useState(false);
   const [provisionRole, setProvisionRole] = useState<PlatformRole>("team_member");
   const [nfcArmed, setNfcArmed] = useState(false);
+  const [addMode, setAddMode] = useState<"manual" | "nfc">("manual");
+  const [manualKey, setManualKey] = useState("");
+  const [manualBusy, setManualBusy] = useState(false);
   const [nfcAbort, setNfcAbort] = useState<AbortController | null>(null);
 
   const [deleteOrgOpen, setDeleteOrgOpen] = useState(false);
@@ -147,6 +153,53 @@ export default function TeamManagement() {
       supabase.removeChannel(channel);
     };
   }, [businessId, loadRoster]);
+
+  const friendlyProvisionError = (msg: string) =>
+    msg.includes("ACA_NOT_FOUND")
+      ? "No Life by IDIA account found with this IDIA Key. Confirm the key with the employee."
+      : msg.includes("ALREADY_PROVISIONED")
+        ? "This identity is already active on your team roster."
+        : msg.includes("NOT_ORG_ADMIN")
+          ? "Only an Org Admin can provision team members."
+          : msg;
+
+  const handleManualProvisioning = useCallback(async () => {
+    const key = manualKey.replace(/\s+/g, "").toLowerCase();
+    console.log("[PHASE_START] TeamManagement.manualProvision");
+    if (!businessId) return;
+    if (!UUID_RE.test(key)) {
+      toast({ title: "Invalid IDIA KEY", description: "Enter the full 36-character IDIA KEY.", variant: "destructive" });
+      return;
+    }
+    setManualBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc("provision_employee_via_aca", {
+        _business_id: businessId,
+        _platform_guid: key,
+        _platform_role: provisionRole,
+      });
+      if (error) throw error;
+      toast({ title: "Member Added", description: `Provisioned as ${ROLE_LABEL[provisionRole]}` });
+      setManualKey("");
+      setProvisionOpen(false);
+      await loadRoster?.();
+      console.log("[PHASE_END] TeamManagement.manualProvision");
+    } catch (e: any) {
+      console.error("[PHASE_ERROR] TeamManagement.manualProvision", e?.message);
+      toast({ title: "Provisioning Failed", description: friendlyProvisionError(e?.message ?? "Unknown error"), variant: "destructive" });
+    } finally {
+      setManualBusy(false);
+    }
+  }, [businessId, manualKey, provisionRole, toast]);
+
+  const pasteKey = async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      setManualKey(t.trim());
+    } catch {
+      toast({ title: "Clipboard blocked", description: "Long-press the field and paste instead." });
+    }
+  };
 
   // ----- NFC handshake -----
   const handleNfcProvisioning = useCallback(async () => {
@@ -348,7 +401,7 @@ export default function TeamManagement() {
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button onClick={() => setProvisionOpen(true)} className="w-full sm:w-auto">
-            <Nfc className="mr-2 h-4 w-4" /> Pair via NFC
+            <UserPlus className="mr-2 h-4 w-4" /> Add Member
           </Button>
           <Button variant="outline" onClick={() => setGuestOpen(true)} className="w-full sm:w-auto" disabled={!businessId}>
             <Ghost className="mr-2 h-4 w-4" /> Add Guest
@@ -465,8 +518,8 @@ export default function TeamManagement() {
       <Dialog open={provisionOpen} onOpenChange={(o) => { if (!o) cancelNfc(); setProvisionOpen(o); }}>
         <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto p-4 sm:p-6 rounded-xl">
           <DialogHeader className="text-left">
-            <DialogTitle className="flex items-center gap-2"><Nfc className="h-5 w-5 text-primary" /> Pair via NFC</DialogTitle>
-            <DialogDescription>Tap a Life by IDIA card to add a verified member. No personal details are collected.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><UserPlus className="h-5 w-5 text-primary" /> Add Member</DialogTitle>
+            <DialogDescription>Link a Life by IDIA account by its IDIA KEY. No personal details are collected.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -480,7 +533,45 @@ export default function TeamManagement() {
                 </SelectContent>
               </Select>
             </div>
-            {nfcArmed ? (
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+              {(["manual", "nfc"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={nfcArmed}
+                  onClick={() => setAddMode(m)}
+                  className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-sm font-medium transition-colors ${addMode === m ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
+                >
+                  {m === "manual" ? <><KeyRound className="h-4 w-4" /> Manual</> : <><Nfc className="h-4 w-4" /> NFC Tap</>}
+                </button>
+              ))}
+            </div>
+            {addMode === "manual" ? (
+              <div className="space-y-2">
+                <Label htmlFor="idia-key-input">IDIA KEY</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="idia-key-input"
+                    value={manualKey}
+                    onChange={(e) => setManualKey(e.target.value)}
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    className="font-mono text-xs min-w-0"
+                  />
+                  <Button type="button" variant="outline" size="icon" onClick={pasteKey} aria-label="Paste IDIA KEY" className="shrink-0">
+                    <ClipboardPaste className="h-4 w-4" />
+                  </Button>
+                </div>
+                {manualKey && !UUID_RE.test(manualKey.replace(/\s+/g, "")) && (
+                  <p className="text-xs text-destructive">Needs the full 36-character key.</p>
+                )}
+                <Button onClick={handleManualProvisioning} className="w-full" disabled={!businessId || manualBusy || !UUID_RE.test(manualKey.replace(/\s+/g, ""))}>
+                  {manualBusy ? "Adding…" : <><UserPlus className="mr-2 h-4 w-4" /> Add to Team</>}
+                </Button>
+              </div>
+            ) : nfcArmed ? (
               <div className="flex flex-col items-center gap-2 py-6 border rounded-lg bg-muted/30 text-center">
                 <Radio className="h-8 w-8 text-primary animate-pulse" />
                 <p className="text-sm font-medium">Listening for card tap…</p>
