@@ -13796,6 +13796,14 @@ export type Database = {
         }[]
       }
       get_synapse_balance: { Args: { uid: string }; Returns: number }
+      get_team_identity_display: {
+        Args: { _business_id: string }
+        Returns: {
+          avatar_url: string
+          platform_guid: string
+          user_id: string
+        }[]
+      }
       get_user_business_access: {
         Args: { p_user_id?: string }
         Returns: {
@@ -14349,6 +14357,10 @@ export type Database = {
           p_wallet_address: string
         }
         Returns: boolean
+      }
+      validate_team_member_key: {
+        Args: { _business_id: string; _platform_guid: string }
+        Returns: string
       }
       vault_note_append: {
         Args: { p_content: string; p_note_id: string }
