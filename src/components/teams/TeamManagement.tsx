@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { UserPlus, KeyRound, ClipboardPaste } from "lucide-react";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -42,6 +41,7 @@ import {
   Loader2,
   Trash2,
   KeyRound,
+  ClipboardPaste,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -182,7 +182,7 @@ export default function TeamManagement() {
       toast({ title: "Member Added", description: `Provisioned as ${ROLE_LABEL[provisionRole]}` });
       setManualKey("");
       setProvisionOpen(false);
-      await loadRoster?.();
+      await loadRoster(businessId);
       console.log("[PHASE_END] TeamManagement.manualProvision");
     } catch (e: any) {
       console.error("[PHASE_ERROR] TeamManagement.manualProvision", e?.message);
@@ -190,7 +190,7 @@ export default function TeamManagement() {
     } finally {
       setManualBusy(false);
     }
-  }, [businessId, manualKey, provisionRole, toast]);
+  }, [businessId, manualKey, provisionRole, toast, loadRoster]);
 
   const pasteKey = async () => {
     try {
