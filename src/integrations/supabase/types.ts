@@ -9401,6 +9401,56 @@ export type Database = {
         }
         Relationships: []
       }
+      security_threat_observations: {
+        Row: {
+          action_type: string | null
+          agent_name: string
+          created_at: string
+          event_index: number
+          id: string
+          ledger_id: string
+          observation_kind: string
+          observed_at: string
+          severity: string
+          signals: Json
+          updated_at: string
+        }
+        Insert: {
+          action_type?: string | null
+          agent_name: string
+          created_at?: string
+          event_index: number
+          id?: string
+          ledger_id: string
+          observation_kind: string
+          observed_at: string
+          severity: string
+          signals: Json
+          updated_at?: string
+        }
+        Update: {
+          action_type?: string | null
+          agent_name?: string
+          created_at?: string
+          event_index?: number
+          id?: string
+          ledger_id?: string
+          observation_kind?: string
+          observed_at?: string
+          severity?: string
+          signals?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_threat_observations_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "vulture_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       security_ticker: {
         Row: {
           agent: string
@@ -13593,6 +13643,7 @@ export type Database = {
           count: number
         }[]
       }
+      get_security_defense_coverage: { Args: never; Returns: Json }
       get_security_event_detail: { Args: { _id: string }; Returns: Json }
       get_service_role_key: { Args: never; Returns: string }
       get_staging_aggregates: {
