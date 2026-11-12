@@ -29,7 +29,7 @@ const json = (body: unknown, status = 200) =>
 
 async function sha256Hex(v: string | Uint8Array) {
   const data = typeof v === "string" ? new TextEncoder().encode(v) : v;
-  const d = await crypto.subtle.digest("SHA-256", data);
+  const d = await crypto.subtle.digest("SHA-256", new Uint8Array(data));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
     const issues: SanitizeIssue[] = [];
     const sanitizedEvents = (await sanitize(events, salt, "events", issues)) as Record<string, unknown>[];
     if (issues.length > 0) return await quarantine("SANITIZATION_FAILED", issues.slice(0, 50));
-    const tagged = sanitizedEvents.map((e) => ({ ...e, origin_status: "ACQUIRED_REHABILITATED" }));
+    const tagged: Record<string, unknown>[] = sanitizedEvents.map((e) => ({ ...e, origin_status: "ACQUIRED_REHABILITATED" }));
     console.log(`[VULTURE_SANITIZE_COMPLETE][Trace: ${traceId}] ${tagged.length} events cleaned and normalized.`);
 
     const sanitizedHash = await sha256Hex(canonical(tagged));
