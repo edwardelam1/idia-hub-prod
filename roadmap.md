@@ -1,10 +1,11 @@
 # Roadmap
 
 ## Mobile-first team status, photos, and IDIA KEY input
-- [ ] Put tappable access status first, using genuine grant/revoke dates without changing access actions.
-- [ ] Display linked profile photos through narrowly scoped team identity reads.
-- [ ] Format IDIA KEY dashes and validate format and registered-account matches automatically.
-- [ ] Run focused tests and check mobile layouts; authenticated end-to-end testing requires an available session.
+- [x] Put tappable access status first, using genuine grant/revoke dates without changing access actions.
+- [x] Display linked profile photos through narrowly scoped team identity reads.
+- [x] Format IDIA KEY dashes and validate format and registered-account matches automatically.
+- [x] Seven key-format and access-date tests pass; public phone/tablet/desktop checks have no overflow or runtime errors.
+- [ ] Verify actual roster, photos, status taps and account matching signed in — external unmanaged authentication provides no test session.
 
 ## Crazy Friend threat-defense upgrade
 - [x] Expand eight agent profiles and show observation coverage separately from unverified signing-boundary enforcement.
