@@ -1073,6 +1073,74 @@ export type Database = {
           },
         ]
       }
+      business_credit_ledger: {
+        Row: {
+          amount: number
+          business_id: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          employee_id: string | null
+          entry_type: string
+          id: string
+          pay_center_id: string | null
+          reference_id: string | null
+        }
+        Insert: {
+          amount: number
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type: string
+          id?: string
+          pay_center_id?: string | null
+          reference_id?: string | null
+        }
+        Update: {
+          amount?: number
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          employee_id?: string | null
+          entry_type?: string
+          id?: string
+          pay_center_id?: string | null
+          reference_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_credit_ledger_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_credit_ledger_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_health_metrics: {
         Row: {
           business_id: string
@@ -1212,6 +1280,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "business_locations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      business_pay_centers: {
+        Row: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          removed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          removed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_pay_centers_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -3583,6 +3695,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -3598,6 +3712,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -3617,6 +3732,8 @@ export type Database = {
           address?: string | null
           assigned_locations?: string[] | null
           business_id: string
+          can_buy_credits?: boolean
+          can_spend_company_credits?: boolean
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
@@ -3632,6 +3749,7 @@ export type Database = {
           name: string
           notes?: string | null
           overtime_rate?: number | null
+          pay_center_id?: string | null
           pay_frequency?: string | null
           permission_template_id?: string | null
           permissions?: Json | null
@@ -3651,6 +3769,8 @@ export type Database = {
           address?: string | null
           assigned_locations?: string[] | null
           business_id?: string
+          can_buy_credits?: boolean
+          can_spend_company_credits?: boolean
           city?: string | null
           created_at?: string
           direct_deposit_enabled?: boolean | null
@@ -3666,6 +3786,7 @@ export type Database = {
           name?: string
           notes?: string | null
           overtime_rate?: number | null
+          pay_center_id?: string | null
           pay_frequency?: string | null
           permission_template_id?: string | null
           permissions?: Json | null
@@ -3680,7 +3801,15 @@ export type Database = {
           user_id?: string | null
           zip?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "employees_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       endorsements: {
         Row: {
@@ -13566,6 +13695,10 @@ export type Database = {
         Args: { run_id: string; timeout_seconds?: number }
         Returns: boolean
       }
+      allocate_credits_to_pay_center: {
+        Args: { _amount: number; _business_id: string; _pay_center_id: string }
+        Returns: Json
+      }
       anonymize_location: {
         Args: { lat: number; lng: number }
         Returns: string
@@ -13601,6 +13734,10 @@ export type Database = {
       }
       auto_promote_pending_veto: { Args: never; Returns: number }
       bundle_measurement_label: { Args: { value: string }; Returns: string }
+      business_wallet_balance: {
+        Args: { _business_id: string; _pay_center_id: string }
+        Returns: number
+      }
       calculate_business_health_index: {
         Args: { p_business_id: string; p_location_id?: string }
         Returns: number
@@ -13648,9 +13785,38 @@ export type Database = {
         Args: { p_fiat_amount: number; p_pseudo_id: string }
         Returns: undefined
       }
+      create_pay_center: {
+        Args: { _business_id: string; _code?: string; _name: string }
+        Returns: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "business_pay_centers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       decrement_hub_cash: {
         Args: { amount_to_deduct: number; target_user_id: string }
         Returns: undefined
+      }
+      deduct_business_credits: {
+        Args: {
+          _amount: number
+          _business_id: string
+          _reason: string
+          _reference_id: string
+        }
+        Returns: Json
       }
       deduct_synapse_credit: {
         Args: { amount_to_deduct: number; target_enterprise_id: string }
@@ -13679,6 +13845,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -13694,6 +13862,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -13741,6 +13910,10 @@ export type Database = {
         }[]
       }
       get_average_rating: { Args: { p_ratee_id: string }; Returns: number }
+      get_business_wallet_summary: {
+        Args: { _business_id: string }
+        Returns: Json
+      }
       get_hub_balance: { Args: { uid: string }; Returns: number }
       get_my_service_access: { Args: never; Returns: Json }
       get_nft_radio_tracks: {
@@ -13864,6 +14037,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -13879,6 +14054,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -14038,6 +14214,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -14053,6 +14231,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -14081,6 +14260,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -14096,6 +14277,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -14137,6 +14319,53 @@ export type Database = {
         Returns: number
       }
       release_relayer_lock: { Args: { run_id: string }; Returns: undefined }
+      remove_pay_center: { Args: { _pay_center_id: string }; Returns: Json }
+      require_org_admin: {
+        Args: { _business_id: string }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reset_my_mfa_factors: { Args: never; Returns: undefined }
       resolve_security_event: {
         Args: { _id: string; _resolved?: boolean }
@@ -14159,6 +14388,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -14174,6 +14405,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
@@ -14204,6 +14436,77 @@ export type Database = {
           _vulture_rate: number
         }
         Returns: Json
+      }
+      set_employee_credit_access: {
+        Args: {
+          _can_buy: boolean
+          _can_spend: boolean
+          _employee_id: string
+          _pay_center_id: string
+        }
+        Returns: {
+          aca_secured: boolean
+          address: string | null
+          assigned_locations: string[] | null
+          business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
+          city: string | null
+          created_at: string
+          direct_deposit_enabled: boolean | null
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          hire_date: string | null
+          hourly_rate: number | null
+          id: string
+          is_ephemeral: boolean
+          job_title: string | null
+          last_login: string | null
+          name: string
+          notes: string | null
+          overtime_rate: number | null
+          pay_center_id: string | null
+          pay_frequency: string | null
+          permission_template_id: string | null
+          permissions: Json | null
+          phone: string | null
+          platform_role: string
+          role: string
+          salary_type: string | null
+          state: string | null
+          status: string
+          tax_filing_status: string | null
+          updated_at: string
+          user_id: string | null
+          zip: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_pay_center_active: {
+        Args: { _active: boolean; _pay_center_id: string }
+        Returns: {
+          business_id: string
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          removed_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "business_pay_centers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_usdc_balance: {
         Args: {
@@ -14302,6 +14605,8 @@ export type Database = {
           address: string | null
           assigned_locations: string[] | null
           business_id: string
+          can_buy_credits: boolean
+          can_spend_company_credits: boolean
           city: string | null
           created_at: string
           direct_deposit_enabled: boolean | null
@@ -14317,6 +14622,7 @@ export type Database = {
           name: string
           notes: string | null
           overtime_rate: number | null
+          pay_center_id: string | null
           pay_frequency: string | null
           permission_template_id: string | null
           permissions: Json | null
