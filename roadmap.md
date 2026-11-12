@@ -120,3 +120,9 @@
 - [x] Marketplace shows each panel only to members of a provisioned business (C-suite/super admins always)
 - [x] Intake enforces provisioning; utility matches staged at the org rate, Vulture batches billed at the org rate
 - [x] Neutral "Identity Verification" wording replaces LIDD/surveillance language; new identity-verification-intake endpoint (old URL still works)
+
+## Company Synapse wallet & pay centers
+- [x] Pay centers: Org Admins add, deactivate/reactivate, remove (credits return to central wallet, members unassigned, history kept) and move credits.
+- [x] Per-member pay center, spend and buy permissions in the profile panel, each change recorded in history.
+- [ ] Route Top Up purchases into the company wallet and charge paid actions to the member's pay center — next step.
+- [ ] Verify signed in — external unmanaged authentication provides no test session.

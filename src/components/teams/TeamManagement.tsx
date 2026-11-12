@@ -57,6 +57,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getBusinessId } from "@/lib/business-access";
 import { ApplyProvisionCodeDialog } from "./ApplyProvisionCodeDialog";
 import { EmployeeProfileSheet } from "./EmployeeProfileSheet";
+import { PayCentersPanel } from "./PayCentersPanel";
 
 type PlatformRole = "org_admin" | "team_lead" | "team_member";
 const ROLE_LABEL: Record<PlatformRole, string> = { org_admin: "Org Admin", team_lead: "Team Lead", team_member: "Team Member" };
@@ -478,6 +479,8 @@ export default function TeamManagement() {
         </div>
       </div>
 
+      <PayCentersPanel businessId={businessId} isOrgAdmin={myRole === "org_admin"} />
+
       <div className="grid grid-cols-3 gap-2">
         {([
           ["all", "All", counts.all],
@@ -728,6 +731,7 @@ export default function TeamManagement() {
       <EmployeeProfileSheet
         target={profileTarget}
         actorRole={myRole}
+        businessId={businessId}
         onOpenChange={(o) => { if (!o) setProfileTarget(null); }}
         onChanged={() => businessId && loadRoster(businessId)}
         onToggleAccess={(t) => handleToggleAccess(t)}
