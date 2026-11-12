@@ -54,6 +54,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { getBusinessId } from "@/lib/business-access";
 import { ApplyProvisionCodeDialog } from "./ApplyProvisionCodeDialog";
+import { EmployeeProfileSheet } from "./EmployeeProfileSheet";
 
 type PlatformRole = "org_admin" | "team_lead" | "team_member";
 const ROLE_LABEL: Record<PlatformRole, string> = { org_admin: "Org Admin", team_lead: "Team Lead", team_member: "Team Member" };
@@ -97,6 +98,13 @@ export default function TeamManagement() {
   const [issuedGuest, setIssuedGuest] = useState<EmployeeRow | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [filter, setFilter] = useState<"all" | "life" | "guest">("all");
+  const [profileTarget, setProfileTarget] = useState<EmployeeRow | null>(null);
+  const [myUserId, setMyUserId] = useState<string | null>(null);
+  const [accessBusy, setAccessBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setMyUserId(data.user?.id ?? null));
+  }, []);
 
   // Resolve active business
   useEffect(() => {
@@ -292,25 +300,36 @@ export default function TeamManagement() {
     console.log(`[END: TeamManagement.handleProvisionEphemeral] instance=${inst}`);
   }, [businessId, toast]);
 
-  // ----- Revoke -----
-  const handleRevoke = useCallback(
-    async (employeeId: string) => {
-      const inst = newInstanceId();
-      console.log(`[BEGIN: TeamManagement.handleRevoke] instance=${inst} id=${employeeId}`);
-      const { error } = await (supabase as any).rpc("revoke_employee", { _employee_id: employeeId });
+  // ----- Revoke / Grant -----
+  const handleToggleAccess = useCallback(
+    async (u: { id: string; status: string; name: string }) => {
+      const revoking = u.status === "active";
+      const fn = revoking ? "revoke_employee" : "grant_employee_access";
+      console.log(`[PHASE_START] TeamManagement.${fn} id=${u.id}`);
+      setAccessBusy(u.id);
+      const { error } = await (supabase as any).rpc(fn, { _employee_id: u.id });
+      setAccessBusy(null);
       if (error) {
-        if (error.message?.includes("LAST_ORG_ADMIN_DELETE_ORG")) {
-          setPendingRevokeId(employeeId);
+        console.error(`[PHASE_ERROR] TeamManagement.${fn}`, error.message);
+        const m = error.message ?? "";
+        if (m.includes("LAST_ORG_ADMIN_DELETE_ORG")) {
+          setPendingRevokeId(u.id);
           setDeleteOrgOpen(true);
-        } else {
-          toast({ title: "Revoke Failed", description: error.message, variant: "destructive" });
+          return;
         }
-      } else {
-        toast({ title: "Access Revoked" });
+        toast({
+          title: revoking ? "Revoke Failed" : "Grant Failed",
+          variant: "destructive",
+          description: m.includes("NOT_AUTHORIZED") ? "You can only manage people at your level or below." : m,
+        });
+        return;
       }
-      console.log(`[END: TeamManagement.handleRevoke] instance=${inst}`);
+      console.log(`[PHASE_END] TeamManagement.${fn}`);
+      toast({ title: revoking ? "Access Revoked" : "Access Granted", description: u.name });
+      setProfileTarget((p) => (p && p.id === u.id ? { ...p, status: revoking ? "suspended" : "active" } : p));
+      if (businessId) await loadRoster(businessId);
     },
-    [toast],
+    [toast, businessId, loadRoster],
   );
 
   const handleConfirmDeleteOrg = useCallback(async () => {
@@ -366,6 +385,16 @@ export default function TeamManagement() {
       </span>
     );
 
+  const myRole = (rows.find((r) => r.user_id && r.user_id === myUserId && r.status === "active")?.platform_role ?? null) as PlatformRole | null;
+  const canManage = (u: EmployeeRow) => myRole === "org_admin" || (myRole === "team_lead" && u.platform_role !== "org_admin");
+
+  const accessBadge = (u: EmployeeRow) =>
+    u.status === "active" ? (
+      <Badge variant="secondary" className="whitespace-nowrap gap-1"><ShieldCheck className="h-3 w-3" />Active</Badge>
+    ) : (
+      <Badge variant="destructive" className="whitespace-nowrap gap-1"><Lock className="h-3 w-3" />Revoked</Badge>
+    );
+
   const actionsMenu = (u: EmployeeRow) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -376,13 +405,26 @@ export default function TeamManagement() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" collisionPadding={12}>
         <DropdownMenuLabel>Actions</DropdownMenuLabel>
+        <DropdownMenuItem onClick={() => setProfileTarget(u)}>
+          <UserCircle2 className="h-4 w-4 mr-2" /> {canManage(u) ? "View / Edit Profile" : "View Profile"}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setProvisionCodeTarget(u)}>
           <KeyRound className="h-4 w-4 mr-2" /> Apply Provisioning Code
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-destructive" onClick={() => handleRevoke(u.id)}>
-          Revoke Access
-        </DropdownMenuItem>
+        {canManage(u) && (
+          <>
+            <DropdownMenuSeparator />
+            {u.status === "active" ? (
+              <DropdownMenuItem className="text-destructive" onClick={() => handleToggleAccess(u)}>
+                <Lock className="h-4 w-4 mr-2" /> Revoke Access
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => handleToggleAccess(u)}>
+                <ShieldCheck className="h-4 w-4 mr-2" /> Grant Access
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -440,21 +482,21 @@ export default function TeamManagement() {
           </div>
         ) : (
           visible.map((u) => (
-            <div key={u.id} className="flex items-start gap-3 rounded-xl border bg-card p-3">
+            <div key={u.id} className={`flex items-start gap-3 rounded-xl border p-3 ${u.status === "active" ? "bg-card" : "bg-destructive/5 border-destructive/40"}`}>
               <Avatar className="h-10 w-10 shrink-0">
                 <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
                   {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="font-medium text-foreground truncate">{u.name}</p>
+              <button type="button" onClick={() => setProfileTarget(u)} className="min-w-0 flex-1 space-y-1.5 text-left">
+                <p className={`font-medium truncate ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {getRoleBadge(u.platform_role)}
-                  {u.status !== "active" && <Badge variant="destructive" className="capitalize">{u.status}</Badge>}
+                  {accessBadge(u)}
                 </div>
                 {statusLine(u)}
-              </div>
-              {actionsMenu(u)}
+              </button>
+              {accessBusy === u.id ? <Loader2 className="h-4 w-4 m-2.5 animate-spin" /> : actionsMenu(u)}
             </div>
           ))
         )}
@@ -488,7 +530,7 @@ export default function TeamManagement() {
                   <tr><td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">No profiles here yet.</td></tr>
                 ) : (
                   visible.map((u) => (
-                    <tr key={u.id} className="bg-background hover:bg-muted/20">
+                    <tr key={u.id} className={u.status === "active" ? "bg-background hover:bg-muted/20" : "bg-destructive/5"}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
@@ -497,14 +539,14 @@ export default function TeamManagement() {
                             </AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-medium text-foreground">{u.name}</p>
+                            <button type="button" onClick={() => setProfileTarget(u)} className={`font-medium hover:underline ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</button>
                             <p className="text-xs text-muted-foreground">{u.is_ephemeral ? "Guest Account" : "Life Member"}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">{getRoleBadge(u.platform_role)}</td>
+                      <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{getRoleBadge(u.platform_role)}{accessBadge(u)}</div></td>
                       <td className="px-4 py-3">{statusLine(u)}</td>
-                      <td className="px-4 py-3 text-right">{actionsMenu(u)}</td>
+                      <td className="px-4 py-3 text-right">{accessBusy === u.id ? <Loader2 className="h-4 w-4 animate-spin inline" /> : actionsMenu(u)}</td>
                     </tr>
                   ))
                 )}
@@ -645,6 +687,14 @@ export default function TeamManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <EmployeeProfileSheet
+        target={profileTarget}
+        actorRole={myRole}
+        onOpenChange={(o) => { if (!o) setProfileTarget(null); }}
+        onChanged={() => businessId && loadRoster(businessId)}
+        onToggleAccess={(t) => handleToggleAccess(t)}
+      />
 
       <ApplyProvisionCodeDialog
         open={!!provisionCodeTarget}
