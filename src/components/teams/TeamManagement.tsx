@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Users,
   ShieldCheck,
+  Lock,
   MoreVertical,
   UserPlus,
   Building2,
