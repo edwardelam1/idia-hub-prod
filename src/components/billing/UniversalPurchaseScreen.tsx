@@ -1,3 +1,5 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
+import { WalletSourceSelector } from "./WalletSourceSelector";
 import { SynapseCreditIcon, UsdcIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -54,6 +56,9 @@ const UniversalPurchaseScreen = () => {
 
   const plan = PLANS.find((p) => p.id === selectedPlan) || PLANS[0];
   const availableUSDC = walletBalance?.usdc_balance ?? 0;
+  const payCenters = usePayCenters("buy");
+  const [walletSource, setWalletSource] = useState("personal");
+  const destinationValid = walletSource === "personal" || payCenters.centers.some((p) => p.id === walletSource);
   const shortfall = Math.max(0, plan.price - availableUSDC);
   const hasEnoughBalance = shortfall <= 0;
 
@@ -183,6 +188,7 @@ const UniversalPurchaseScreen = () => {
 
   const handlePurchase = async () => {
     console.log("[UniversalPurchaseScreen][handlePurchase] [START] Initiating checkout protocol.");
+    if (!destinationValid || payCenters.isLoading) return;
     const userId = user?.user_id;
 
     if (!userId) {
@@ -221,6 +227,7 @@ const UniversalPurchaseScreen = () => {
         const txReference = `PLAN-${plan.id.toUpperCase()}-${crypto.randomUUID().slice(0, 8)}`;
         const payload = {
           user_id: session.user.id,
+        pay_center_id: walletSource === "personal" ? undefined : walletSource,
           usd_amount: Number(plan.price.toFixed(2)),
           credit_amount: plan.credits,
           payment_reference: txReference,
@@ -311,6 +318,8 @@ const UniversalPurchaseScreen = () => {
         <h1 className="text-2xl font-bold text-foreground">Complete Your Purchase</h1>
         <p className="text-muted-foreground text-sm mt-1">Select your plan and proceed to secure checkout</p>
       </div>
+
+      <WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} disabled={isProcessing} />
 
       <Card>
         <CardHeader>
@@ -420,7 +429,7 @@ const UniversalPurchaseScreen = () => {
         className="w-full gap-2"
         size="lg"
         onClick={handlePurchase}
-        disabled={isProcessing || !linkedWallet || !hasEnoughBalance}
+        disabled={isProcessing || !linkedWallet || !hasEnoughBalance || !destinationValid || payCenters.isLoading}
       >
         {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
         {isProcessing ? "Settling on-chain…" : `Pay $${plan.price.toLocaleString()} with USDC`}

@@ -1,3 +1,5 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
+import { WalletSourceSelector } from "./WalletSourceSelector";
 import { SynapseCreditIcon, UsdcIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect } from "react";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
@@ -83,6 +85,9 @@ const SynapsePurchaseModal = ({
   const { balanceData, protocolState, refreshBalance: refreshSynapseBalance } = useSynapseCredits();
   const { balance: walletBalance, refreshBalance: refreshWalletBalance } = useWalletBalance();
   const availableUSDC = walletBalance?.usdc_balance ?? 0;
+  const payCenters = usePayCenters("buy");
+  const [walletSource, setWalletSource] = useState("personal");
+  const destinationValid = walletSource === "personal" || payCenters.centers.some((p) => p.id === walletSource);
 
   const [selectedTier, setSelectedTier] = useState<string>("tier2");
   const [step, setStep] = useState<"select" | "payment" | "processing" | "success">("select");
@@ -103,7 +108,7 @@ const SynapsePurchaseModal = ({
   const usdAmount = purchaseMode === "alacarte" ? alacarteUsd : currentTier.credits * currentTier.rate;
   const baseRateCost = displayCredits * BASE_RATE;
   const savings = purchaseMode === "alacarte" ? 0 : baseRateCost - usdAmount;
-  const canProceed = purchaseMode === "alacarte" ? alacarteValid : true;
+  const canProceed = !payCenters.isLoading && destinationValid && (purchaseMode === "alacarte" ? alacarteValid : true);
 
   const handleOpenChange = (isOpen: boolean) => {
     console.log(`[SynapsePurchaseModal][handleOpenChange] [STATE_UPDATE] Modal open state: ${isOpen}`);
@@ -294,6 +299,7 @@ const SynapsePurchaseModal = ({
       const txReference = `INT-${crypto.randomUUID().slice(0, 8)}`;
       const internalPayload = {
         user_id: session.user.id,
+        pay_center_id: walletSource === "personal" ? undefined : walletSource,
         usd_amount: Number(usdAmount.toFixed(2)),
         payment_reference: txReference,
         payment_method: "internal_usdc",
@@ -390,6 +396,7 @@ const SynapsePurchaseModal = ({
           </div>
         )}
 
+        <WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} disabled={step !== "select"} />
         <div className="space-y-6 pt-2">
           {step === "select" && (
             <>

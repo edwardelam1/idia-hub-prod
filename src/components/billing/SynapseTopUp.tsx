@@ -1,3 +1,5 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
+import { WalletSourceSelector } from "./WalletSourceSelector";
 // src/components/billing/SynapseTopUp.tsx
 import { SynapseCreditIcon, UsdcIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect } from "react";
@@ -54,6 +56,9 @@ const SynapseTopUp = () => {
   const { protocolState, refreshState: refreshSynapseBalance } = useSynapseCredits();
   const { balance: walletBalance, refreshBalance: refreshWalletBalance } = useWalletBalance();
   const availableUSDC = walletBalance?.usdc_balance ?? 0;
+  const payCenters = usePayCenters("buy");
+  const [walletSource, setWalletSource] = useState("personal");
+  const destinationValid = walletSource === "personal" || payCenters.centers.some((p) => p.id === walletSource);
 
   const [selectedTier, setSelectedTier] = useState(5000);
   const [step, setStep] = useState<"select" | "payment" | "processing" | "success">("select");
@@ -72,7 +77,7 @@ const SynapseTopUp = () => {
 
   const displayCredits = purchaseMode === "alacarte" ? alacarteCredits : currentSelection.crd;
   const usdAmount = purchaseMode === "alacarte" ? alacarteUsd : currentSelection.crd * currentSelection.rate;
-  const canProceed = purchaseMode === "alacarte" ? alacarteValid : true;
+  const canProceed = !payCenters.isLoading && destinationValid && (purchaseMode === "alacarte" ? alacarteValid : true);
 
   const shortfall = Math.max(0, usdAmount - availableUSDC);
   const hasEnoughBalance = shortfall <= 0;
@@ -220,6 +225,7 @@ const SynapseTopUp = () => {
       const txReference = `INT-${crypto.randomUUID().slice(0, 8)}`;
       const internalPayload = {
         user_id: session.user.id,
+        pay_center_id: walletSource === "personal" ? undefined : walletSource,
         usd_amount: Number(usdAmount.toFixed(2)),
         payment_reference: txReference,
         payment_method: "internal_usdc",
@@ -285,6 +291,7 @@ const SynapseTopUp = () => {
         </p>
       </div>
 
+      <div className="mb-4"><WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} disabled={step !== "select"} /></div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-8">
         <div className="md:col-span-2 space-y-4 min-w-0">
           <div className="flex rounded-lg border border-border overflow-hidden">

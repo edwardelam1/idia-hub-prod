@@ -12,6 +12,7 @@ import OAuthConsent from "./pages/OAuthConsent";
 
 import { useNativeAuthDeepLink } from "./hooks/useNativeAuthDeepLink";
 import AnalyticsTracker from "./components/analytics/AnalyticsTracker";
+import { CreditSourcePrompt } from "./components/billing/CreditSourcePrompt";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +29,7 @@ const App = () => {
           <TooltipProvider>
             <Toaster />
             <Sonner />
+            <CreditSourcePrompt />
             <BrowserRouter>
               <AnalyticsTracker />
               <Routes>

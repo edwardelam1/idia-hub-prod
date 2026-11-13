@@ -1,3 +1,5 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
+import { WalletSourceSelector } from "./WalletSourceSelector";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -39,8 +41,10 @@ const BillingCredits = () => {
   const queryClient = useQueryClient();
 
   const [showPlans, setShowPlans] = useState(false);
+  const payCenters = usePayCenters("buy");
+  const [walletSource, setWalletSource] = useState("personal");
 
-  const balance = Number(balanceData?.available_credits ?? 0);
+  const balance = walletSource === "personal" ? Number(balanceData?.available_credits ?? 0) : Number(payCenters.centers.find((p) => p.id === walletSource)?.balance ?? 0);
   const usagePercentage = currentUsage.limit > 0 ? Math.min(100, (currentUsage.used / currentUsage.limit) * 100) : 0;
   const projectedUsage = projectedBurn;
   const currentTier = tier;
@@ -94,6 +98,7 @@ const BillingCredits = () => {
 
       <div className="flex-1 overflow-auto px-3 py-4 sm:px-6 sm:py-6">
         <TabsContent value="overview" className="space-y-3 mt-0">
+          <WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} />
           <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
             <CardContent className="p-4 sm:p-6">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Available credits</p>
@@ -104,7 +109,7 @@ const BillingCredits = () => {
                   ? `${formatCredits(currentUsage.used)} of ${formatCredits(currentUsage.limit)} credits used this cycle`
                   : `${formatCredits(currentUsage.used)} credits used in the last 30 days`}
               </p>
-              <Button asChild size="sm" className="mt-3 w-full sm:w-auto"><Link to="/top-up">Top up credits</Link></Button>
+              <Button asChild size="sm" className="mt-3 w-full sm:w-auto"><Link to={walletSource === "personal" ? "/top-up" : `/top-up?pay_center=${walletSource}`}>Top up credits</Link></Button>
             </CardContent>
           </Card>
 
