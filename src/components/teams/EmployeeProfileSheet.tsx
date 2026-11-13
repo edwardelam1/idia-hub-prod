@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 
 type PlatformRole = "org_admin" | "team_lead" | "team_member";
 const ROLE_LABEL: Record<PlatformRole, string> = { org_admin: "Org Admin", team_lead: "Team Lead", team_member: "Team Member" };
-const FIELD_LABEL: Record<string, string> = { name: "Name", job_title: "Job title", platform_role: "Role", hire_date: "Start date", notes: "Notes", status: "Access", pay_center: "Pay center", can_spend_company_credits: "Can spend company credits", can_buy_credits: "Can buy company credits" };
+const FIELD_LABEL: Record<string, string> = { name: "Name", job_title: "Job title", platform_role: "Role", hire_date: "Start date", notes: "Notes", status: "Access", pay_center: "Pay center", pay_center_permissions: "Pay center permissions", can_spend_company_credits: "Can spend company credits", can_buy_credits: "Can buy company credits" };
 
 export interface ProfileTarget {
   id: string;
@@ -55,7 +55,7 @@ export function EmployeeProfileSheet({
   const [history, setHistory] = useState<Change[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [credit, setCredit] = useState({ pay_center_id: "none", can_spend: false, can_buy: false });
+  const [credit, setCredit] = useState<{ pay_center_id: string; can_spend: boolean; can_buy: boolean }[]>([]);
   const [creditOrig, setCreditOrig] = useState(credit);
   const [centers, setCenters] = useState<{ id: string; name: string; is_active: boolean; balance: number }[]>([]);
   const [creditSaving, setCreditSaving] = useState(false);
@@ -74,7 +74,8 @@ export function EmployeeProfileSheet({
       name: emp?.name ?? target.name, job_title: emp?.job_title ?? "", platform_role: (emp?.platform_role ?? target.platform_role) as PlatformRole,
       hire_date: emp?.hire_date ?? "", notes: emp?.notes ?? "",
     };
-    const c = { pay_center_id: emp?.pay_center_id ?? "none", can_spend: !!emp?.can_spend_company_credits, can_buy: !!emp?.can_buy_credits };
+    const { data: assignments } = await supabase.from("employee_pay_centers").select("pay_center_id,can_spend,can_buy").eq("employee_id", target.id);
+    const c = assignments ?? [];
     setCredit(c); setCreditOrig(c);
     if (businessId) {
       const { data: w } = await (supabase as any).rpc("get_business_wallet_summary", { _business_id: businessId });
@@ -87,9 +88,8 @@ export function EmployeeProfileSheet({
     if (!target) return;
     console.log("[PHASE_START] EmployeeProfileSheet.saveCredit");
     setCreditSaving(true);
-    const { error } = await (supabase as any).rpc("set_employee_credit_access", {
-      _employee_id: target.id, _pay_center_id: credit.pay_center_id === "none" ? null : credit.pay_center_id,
-      _can_spend: credit.can_spend, _can_buy: credit.can_buy,
+    const { error } = await (supabase as any).rpc("set_employee_pay_centers", {
+      _employee_id: target.id, _assignments: credit,
     });
     setCreditSaving(false);
     if (error) {
@@ -190,24 +190,23 @@ export function EmployeeProfileSheet({
             {!target?.is_ephemeral && (
               <div className="space-y-3 rounded-lg border p-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Landmark className="h-4 w-4 text-primary" />Synapse Wallet & Credit Access</h3>
-                <div className="space-y-1.5"><Label>Pay center</Label>
-                  <Select value={credit.pay_center_id} disabled={actorRole !== "org_admin"} onValueChange={(v) => setCredit({ ...credit, pay_center_id: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Not assigned</SelectItem>
-                      {centers.filter((p) => p.is_active || p.id === credit.pay_center_id).map((p) => (
-                        <SelectItem key={p.id} value={p.id} disabled={!p.is_active}>{p.name} · {Number(p.balance).toFixed(2)} CR{p.is_active ? "" : " (deactivated)"}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select></div>
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor="cs" className="text-sm font-normal">Can spend company credits</Label>
-                  <Switch id="cs" checked={credit.can_spend} disabled={actorRole !== "org_admin"} onCheckedChange={(v) => setCredit({ ...credit, can_spend: v })} />
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor="cb" className="text-sm font-normal">Can buy credits for the company</Label>
-                  <Switch id="cb" checked={credit.can_buy} disabled={actorRole !== "org_admin"} onCheckedChange={(v) => setCredit({ ...credit, can_buy: v })} />
-                </div>
+                {centers.filter((p) => p.is_active).map((p) => {
+                  const assignment = credit.find((a) => a.pay_center_id === p.id);
+                  const change = (field: "can_buy" | "can_spend", value: boolean) => setCredit((current) => {
+                    const existing = current.find((a) => a.pay_center_id === p.id) ?? { pay_center_id: p.id, can_buy: false, can_spend: false };
+                    const next = { ...existing, [field]: value };
+                    const rest = current.filter((a) => a.pay_center_id !== p.id);
+                    return next.can_buy || next.can_spend ? [...rest, next] : rest;
+                  });
+                  return <div key={p.id} className="border-t pt-3 space-y-2">
+                    <p className="text-sm font-medium break-words">{p.name}</p>
+                    <p className="text-xs text-muted-foreground font-mono">{Number(p.balance).toFixed(2)} CR</p>
+                    <div className="flex items-center justify-between gap-3"><Label htmlFor={`buy-${p.id}`} className="font-normal">Buying credits</Label><Switch id={`buy-${p.id}`} checked={!!assignment?.can_buy} disabled={actorRole !== "org_admin"} onCheckedChange={(v) => change("can_buy", v)} /></div>
+                    <div className="flex items-center justify-between gap-3"><Label htmlFor={`spend-${p.id}`} className="font-normal">Spending credits</Label><Switch id={`spend-${p.id}`} checked={!!assignment?.can_spend} disabled={actorRole !== "org_admin"} onCheckedChange={(v) => change("can_spend", v)} /></div>
+                  </div>;
+                })}
+                {form.platform_role === "org_admin" && <p className="text-xs text-muted-foreground">Active Org Admins have access to all active pay centers.</p>}
+                {!centers.some((p) => p.is_active) && <p className="text-sm text-muted-foreground">No active pay centers.</p>}
                 {actorRole === "org_admin" ? (
                   <Button className="w-full" onClick={saveCredit} disabled={creditSaving || JSON.stringify(credit) === JSON.stringify(creditOrig)}>
                     {creditSaving ? "Saving…" : "Save credit access"}

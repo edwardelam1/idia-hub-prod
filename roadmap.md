@@ -1,5 +1,11 @@
 # Roadmap
 
+## Multi-pay-center wallets
+- [ ] Multi-department assignments and audited buying/spending permissions.
+- [ ] Personal / Pay Center purchase choices and confirmed settlement routing.
+- [ ] Per-transaction spending selection with server-side authorization.
+- [ ] Regression tests and mobile checks; authenticated financial flow needs an available account session.
+
 ## Mobile-first team status, photos, and IDIA KEY input
 - [x] Put tappable access status first, using genuine grant/revoke dates without changing access actions.
 - [x] Display linked profile photos through narrowly scoped team identity reads.
