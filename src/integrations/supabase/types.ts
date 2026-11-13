@@ -3426,6 +3426,68 @@ export type Database = {
         }
         Relationships: []
       }
+      employee_pay_centers: {
+        Row: {
+          business_id: string
+          can_buy: boolean
+          can_spend: boolean
+          created_at: string
+          employee_id: string
+          id: string
+          pay_center_id: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          can_buy?: boolean
+          can_spend?: boolean
+          created_at?: string
+          employee_id: string
+          id?: string
+          pay_center_id: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          can_buy?: boolean
+          can_spend?: boolean
+          created_at?: string
+          employee_id?: string
+          id?: string
+          pay_center_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_pay_centers_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_pay_centers_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employee_profile_changes: {
         Row: {
           action: string
@@ -13732,6 +13794,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      authorize_pay_center: {
+        Args: { _operation: string; _pay_center_id: string; _user_id: string }
+        Returns: string
+      }
       auto_promote_pending_veto: { Args: never; Returns: number }
       bundle_measurement_label: { Args: { value: string }; Returns: string }
       business_wallet_balance: {
@@ -13915,6 +13981,7 @@ export type Database = {
         Returns: Json
       }
       get_hub_balance: { Args: { uid: string }; Returns: number }
+      get_my_pay_centers: { Args: never; Returns: Json }
       get_my_service_access: { Args: never; Returns: Json }
       get_nft_radio_tracks: {
         Args: { _limit?: number }
@@ -14487,6 +14554,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_employee_pay_centers: {
+        Args: { _assignments: Json; _employee_id: string }
+        Returns: undefined
       }
       set_pay_center_active: {
         Args: { _active: boolean; _pay_center_id: string }
