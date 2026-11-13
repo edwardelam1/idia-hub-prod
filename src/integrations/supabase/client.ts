@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { processLock } from "@supabase/auth-js";
 import type { Database } from "./types";
 import { brokeredPreviewStorage } from "./previewAuthStorage";
+import { selectCreditSource, PAID_FUNCTIONS } from "@/lib/credit-source";
 
 // PRODUCTION CREDENTIALS — new sb_publishable key system
 const SUPABASE_URL = "https://zxyngqciipcvveigrzqt.supabase.co";
@@ -25,3 +26,17 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     },
   },
 });
+
+// Intercept paid calls before dispatch, not inside a network timeout. Selection
+// is per transaction and is never persisted as spending authorization.
+const invoke = supabase.functions.invoke.bind(supabase.functions);
+supabase.functions.invoke = (async (name: string, options?: any) => {
+  if (PAID_FUNCTIONS.has(name)) {
+    try {
+      const source = await selectCreditSource(name, options?.body ?? {});
+      if (source === null) return { data: null, error: new Error("Payment cancelled") };
+      options = { ...options, body: { ...options?.body, ...source } };
+    } catch (error) { return { data: null, error }; }
+  }
+  return invoke(name, options);
+}) as typeof supabase.functions.invoke;
