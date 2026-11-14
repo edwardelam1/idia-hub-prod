@@ -21,3 +21,12 @@ export function formatAccessDate(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) return "Date unavailable";
   return `${date.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })} @ ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
+export interface PayCenterPermission { pay_center_id?: string; can_buy?: boolean; can_spend?: boolean }
+export function describePayCenterPermission(raw: string | null, centerName: (id: string) => string | undefined) {
+  if (raw == null) return "No department access";
+  let p: PayCenterPermission;
+  try { p = JSON.parse(raw); } catch { return raw; }
+  const name = (p.pay_center_id && centerName(p.pay_center_id)) || "Removed department";
+  const rights = p.can_buy && p.can_spend ? "Buying & Spending" : p.can_buy ? "Buying only" : p.can_spend ? "Spending only" : "No access";
+  return `${name}: ${rights}`;
+}

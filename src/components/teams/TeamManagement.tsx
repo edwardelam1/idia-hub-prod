@@ -1,3 +1,4 @@
+import { Power, PowerOff } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -367,6 +368,24 @@ export default function TeamManagement() {
     [toast, businessId, loadRoster],
   );
 
+  const handleSetActive = useCallback(async (u: { id: string; status: string; name: string }, active: boolean) => {
+    console.log(`[PHASE_START] TeamManagement.setActive id=${u.id} active=${active}`);
+    setAccessBusy(u.id);
+    const { error } = await (supabase as any).rpc("set_employee_active", { _employee_id: u.id, _active: active });
+    setAccessBusy(null);
+    if (error) {
+      console.error("[PHASE_ERROR] TeamManagement.setActive", error.message);
+      const m = error.message ?? "";
+      toast({ title: active ? "Activate Failed" : "Deactivate Failed", variant: "destructive",
+        description: m.includes("LAST_ORG_ADMIN") ? "Your team needs at least one active Org Admin." : m.includes("NOT_AUTHORIZED") ? "You can only manage people at your level or below." : m });
+      return;
+    }
+    console.log("[PHASE_END] TeamManagement.setActive");
+    toast({ title: active ? "Profile Activated" : "Profile Deactivated", description: u.name });
+    setProfileTarget((p) => (p && p.id === u.id ? { ...p, status: active ? "active" : "inactive" } : p));
+    if (businessId) await loadRoster(businessId);
+  }, [toast, businessId, loadRoster]);
+
   const handleConfirmDeleteOrg = useCallback(async () => {
     const inst = newInstanceId();
     console.log(`[BEGIN: TeamManagement.handleConfirmDeleteOrg] instance=${inst}`);
@@ -400,7 +419,9 @@ export default function TeamManagement() {
     life: rows.filter((r) => !r.is_ephemeral).length,
     guest: rows.filter((r) => r.is_ephemeral).length,
   };
-  const visible = rows.filter((r) => (filter === "all" ? true : filter === "guest" ? r.is_ephemeral : !r.is_ephemeral));
+  const filtered = rows.filter((r) => (filter === "all" ? true : filter === "guest" ? r.is_ephemeral : !r.is_ephemeral));
+  const visible = filtered.filter((r) => r.status !== "inactive");
+  const deactivated = filtered.filter((r) => r.status === "inactive");
 
   const statusLine = (u: EmployeeRow) =>
     u.aca_secured && u.platform_guid ? (
@@ -423,6 +444,49 @@ export default function TeamManagement() {
   const myRole = (rows.find((r) => r.user_id && r.user_id === myUserId && r.status === "active")?.platform_role ?? null) as PlatformRole | null;
   const canManage = (u: EmployeeRow) => myRole === "org_admin" || (myRole === "team_lead" && u.platform_role !== "org_admin");
 
+  const mobileCard = (u: EmployeeRow) => (
+            <div key={u.id} className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${u.status === "active" ? "bg-card" : u.status === "inactive" ? "bg-muted/40 opacity-70" : "bg-destructive/5 border-destructive/40"}`}>
+              <AccessStatus status={u.status} date={u.status_changed_at} name={u.name} compact />
+              <Avatar className="h-8 w-8 shrink-0">
+                {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
+                <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
+                  {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
+                </AvatarFallback>
+              </Avatar>
+              <Button variant="ghost" type="button" onClick={() => setProfileTarget(u)} className="min-w-0 flex-1 h-auto p-0 block space-y-0.5 hover:bg-transparent text-left whitespace-normal">
+                <p className={`font-medium truncate ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {getRoleBadge(u.platform_role)}
+                  {statusLine(u)}
+                </div>
+              </Button>
+              {accessBusy === u.id ? <Loader2 className="h-4 w-4 m-2.5 animate-spin" /> : actionsMenu(u)}
+            </div>
+  );
+
+  const desktopRow = (u: EmployeeRow) => (
+                    <tr key={u.id} className={u.status === "active" ? "bg-background hover:bg-muted/20" : u.status === "inactive" ? "bg-muted/30 opacity-70" : "bg-destructive/5"}>
+                      <td className="px-3 py-1.5 align-top"><AccessStatus status={u.status} date={u.status_changed_at} name={u.name} compact /></td>
+                      <td className="px-3 py-1.5">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8">
+                            {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
+                            <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
+                              {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <button type="button" onClick={() => setProfileTarget(u)} className={`font-medium hover:underline ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</button>
+                            <p className="text-xs text-muted-foreground">{u.is_ephemeral ? "Guest Account" : "Life Member"}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-1.5">{getRoleBadge(u.platform_role)}</td>
+                      <td className="px-3 py-1.5">{statusLine(u)}</td>
+                      <td className="px-3 py-1.5 text-right">{accessBusy === u.id ? <Loader2 className="h-4 w-4 animate-spin inline" /> : actionsMenu(u)}</td>
+                    </tr>
+  );
+
   const actionsMenu = (u: EmployeeRow) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -442,7 +506,16 @@ export default function TeamManagement() {
         {canManage(u) && (
           <>
             <DropdownMenuSeparator />
-            {u.status === "active" ? (
+            {u.status === "inactive" ? (
+              <DropdownMenuItem onClick={() => handleSetActive(u, true)}>
+                <Power className="h-4 w-4 mr-2" /> Activate Profile
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => handleSetActive(u, false)}>
+                <PowerOff className="h-4 w-4 mr-2" /> Deactivate Profile
+              </DropdownMenuItem>
+            )}
+            {u.status === "inactive" ? null : u.status === "active" ? (
               <DropdownMenuItem className="text-destructive" onClick={() => handleToggleAccess(u)}>
                 <Lock className="h-4 w-4 mr-2" /> Revoke Access
               </DropdownMenuItem>
@@ -511,25 +584,13 @@ export default function TeamManagement() {
             No profiles here yet.
           </div>
         ) : (
-          visible.map((u) => (
-            <div key={u.id} className={`flex items-start gap-2 rounded-lg border p-3 ${u.status === "active" ? "bg-card" : "bg-destructive/5 border-destructive/40"}`}>
-              <AccessStatus status={u.status} date={u.status_changed_at} name={u.name} category />
-              <Avatar className="h-9 w-9 shrink-0 mt-5">
-                {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
-                <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
-                  {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
-                </AvatarFallback>
-              </Avatar>
-              <Button variant="ghost" type="button" onClick={() => setProfileTarget(u)} className="min-w-0 flex-1 h-auto p-0 mt-5 block space-y-1.5 text-left whitespace-normal">
-                <p className={`font-medium truncate ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {getRoleBadge(u.platform_role)}
-                </div>
-                {statusLine(u)}
-              </Button>
-              {accessBusy === u.id ? <Loader2 className="h-4 w-4 m-2.5 animate-spin" /> : actionsMenu(u)}
-            </div>
-          ))
+          visible.map(mobileCard)
+        )}
+        {!loading && deactivated.length > 0 && (
+          <div className="pt-2 space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Deactivated ({deactivated.length})</p>
+            {deactivated.map(mobileCard)}
+          </div>
         )}
       </div>
 
@@ -546,11 +607,11 @@ export default function TeamManagement() {
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-muted-foreground bg-muted/50 uppercase">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">User Profile</th>
-                  <th className="px-4 py-3 font-medium">Platform Role</th>
-                  <th className="px-4 py-3 font-medium">ACA Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                  <th className="px-3 py-2 font-medium">User Profile</th>
+                  <th className="px-3 py-2 font-medium">Platform Role</th>
+                  <th className="px-3 py-2 font-medium">ACA Status</th>
+                  <th className="px-3 py-2 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -561,28 +622,13 @@ export default function TeamManagement() {
                 ) : visible.length === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">No profiles here yet.</td></tr>
                 ) : (
-                  visible.map((u) => (
-                    <tr key={u.id} className={u.status === "active" ? "bg-background hover:bg-muted/20" : "bg-destructive/5"}>
-                      <td className="px-4 py-3 align-top"><AccessStatus status={u.status} date={u.status_changed_at} name={u.name} /></td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-9 w-9">
-                            {!u.is_ephemeral && u.avatar_url && <AvatarImage src={u.avatar_url} alt={u.name} />}
-                            <AvatarFallback className={u.is_ephemeral ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}>
-                              {u.is_ephemeral ? <Ghost className="h-4 w-4" /> : <UserCircle2 className="h-4 w-4" />}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <button type="button" onClick={() => setProfileTarget(u)} className={`font-medium hover:underline ${u.status === "active" ? "text-foreground" : "text-muted-foreground line-through"}`}>{u.name}</button>
-                            <p className="text-xs text-muted-foreground">{u.is_ephemeral ? "Guest Account" : "Life Member"}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">{getRoleBadge(u.platform_role)}</td>
-                      <td className="px-4 py-3">{statusLine(u)}</td>
-                      <td className="px-4 py-3 text-right">{accessBusy === u.id ? <Loader2 className="h-4 w-4 animate-spin inline" /> : actionsMenu(u)}</td>
-                    </tr>
-                  ))
+                  <>
+                    {visible.map(desktopRow)}
+                    {deactivated.length > 0 && (
+                      <tr className="bg-muted/50"><td colSpan={5} className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deactivated ({deactivated.length})</td></tr>
+                    )}
+                    {deactivated.map(desktopRow)}
+                  </>
                 )}
               </tbody>
             </table>
