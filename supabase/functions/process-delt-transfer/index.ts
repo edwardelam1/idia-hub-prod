@@ -153,7 +153,7 @@ serve(async (req) => {
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     // Write ledger entry + egress log in parallel
-    const [ledgerResult, egressResult] = await Promise.all([
+    const ledgerResult = await
       adminClient
         .from("synapse_credit_ledger")
         .insert({
@@ -166,9 +166,9 @@ serve(async (req) => {
           reference_id: referenceId,
         })
         .select("id")
-        .single(),
-
-      adminClient
+        .single();
+    if (ledgerResult.error) throw new Error(`Ledger rejection: ${ledgerResult.error.message}`);
+    const egressResult = await adminClient
         .from("egress_logs")
         .insert({
           user_id: userId,
@@ -182,8 +182,7 @@ serve(async (req) => {
           data_payload_summary: data_summary,
         })
         .select("id")
-        .single(),
-    ]);
+        .single();
 
     if (ledgerResult.error) {
       console.error(`[FATAL: ${currentStep}] Ledger write failed:`, ledgerResult.error);
