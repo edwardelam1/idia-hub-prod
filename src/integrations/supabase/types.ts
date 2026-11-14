@@ -14633,6 +14633,10 @@ export type Database = {
         Args: { _owner: string; _topic: string }
         Returns: Json
       }
+      start_pay_center_feed_session: {
+        Args: { _owner: string; _pay_center_id: string; _topic: string }
+        Returns: Json
+      }
       submit_variance_correction: {
         Args: {
           _corrective_action: string
