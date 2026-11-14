@@ -29,7 +29,7 @@ export function CreditSourcePrompt() {
   const balance = source === "personal" ? Number(balanceData?.available_credits ?? 0) : Number(selected?.balance ?? 0);
   const enough = canCover(balance, request?.amount);
   return <Dialog open={!!request} onOpenChange={(open) => { if (!open) finish(null); }}><DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto">
-    <DialogHeader><DialogTitle>Payment source</DialogTitle><DialogDescription>{request?.name.replaceAll("-", " ")} {request?.amount !== undefined ? `· ${request.amount.toFixed(2)} CR` : "· Final charge calculated at checkout"}</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Payment source</DialogTitle><DialogDescription>{request?.name.replace(/-/g, " ")} {request?.amount !== undefined ? `· ${request.amount.toFixed(2)} CR` : "· Final charge calculated at checkout"}</DialogDescription></DialogHeader>
     <WalletSourceSelector centers={request?.centers ?? []} value={source} onChange={setSource} />
     <p className="text-sm text-muted-foreground">Available: <span className="font-mono text-foreground">{balance.toFixed(2)} CR</span></p>
     {!enough && <p role="alert" className="text-sm text-destructive">Insufficient credits in this wallet.</p>}
