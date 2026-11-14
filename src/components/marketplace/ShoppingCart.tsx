@@ -1,3 +1,4 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -28,6 +29,7 @@ interface QuoteItem {
 
 const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchase }: ShoppingCartProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const payCenters = usePayCenters("spend");
   const [quoteState, setQuoteState] = useState<'idle' | 'quoting' | 'quoted' | 'error'>('idle');
   const [quotedItems, setQuotedItems] = useState<QuoteItem[]>([]);
   const [quotedTotal, setQuotedTotal] = useState(0);
@@ -35,7 +37,7 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
   const { checkCredits, showTopUp, shortfall, dismissTopUp } = useCreditCheck();
 
   const totalItems = cartItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
-  const canAfford = userCredits >= quotedTotal;
+  const canAfford = payCenters.centers.length > 0 || userCredits >= quotedTotal;
 
   // Fetch quote when cart opens or items change
   useEffect(() => {
@@ -100,7 +102,7 @@ const ShoppingCartComponent = ({ cartItems, onUpdateCart, userCredits, onPurchas
 
   const handlePurchase = () => {
     if (quoteState !== 'quoted') return;
-    if (!checkCredits(quotedTotal)) return;
+    if (!payCenters.centers.length && !checkCredits(quotedTotal)) return;
     if (canAfford && cartItems.length > 0) {
       onPurchase(quotedTotal);
       setIsOpen(false);

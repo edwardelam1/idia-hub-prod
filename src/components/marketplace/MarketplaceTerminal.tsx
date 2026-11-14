@@ -1,3 +1,4 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -39,6 +40,7 @@ const MarketplaceTerminalImpl = ({
   synapseBalance: propBalance,
   isBioKeyVerified = false,
 }: MarketplaceTerminalProps) => {
+  const payCenters = usePayCenters("spend");
   const [sql, setSql] = useState<string>("SELECT bundle_id, title FROM marketplace_bundles LIMIT 10;");
   const [isExecuting, setIsExecuting] = useState(false);
   const [isEstimating, setIsEstimating] = useState(false);
@@ -87,7 +89,7 @@ const MarketplaceTerminalImpl = ({
     sqlLooksValid &&
     estimateIsCurrent &&
     estimatedCost !== null &&
-    liveBalance >= estimatedCost;
+    (payCenters.centers.length > 0 || liveBalance >= estimatedCost);
 
   const handleEstimateCost = useCallback(async () => {
     if (!sqlLooksValid) return;

@@ -1,3 +1,4 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -43,6 +44,7 @@ const isToolTile = (value: string | null): value is ToolTile =>
 
 const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
   const navigate = useNavigate();
+  const payCenters = usePayCenters("spend");
   const [searchParams, setSearchParams] = useSearchParams();
   const { isMobile, isTablet } = useResponsive();
   const { bundles, isLoading, error } = useMarketplaceBundles();
@@ -137,19 +139,18 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
   };
 
   const handlePurchase = async (totalCost: number) => {
-    if (currentLedgerBalance < totalCost) return;
+    if (!payCenters.centers.length && currentLedgerBalance < totalCost) return;
     try {
-      const results = await Promise.all(
-        cartItems.map((item) =>
-          supabase.functions.invoke("marketplace-bundle-access", {
+      const results = [];
+      for (const item of cartItems) {
+        results.push(await supabase.functions.invoke("marketplace-bundle-access", {
             body: {
               bundle_id: item.bundleId ?? item.id,
               quantity: item.quantity ?? 1,
               streams: item.streams ?? null,
             },
-          }),
-        ),
-      );
+          }));
+      }
       const failed = results.filter((r) => r.error || (r.data as any)?.error);
       console.info("[PHASE_START: Marketplace.ActivityHistory] Saving completed bundle purchases.");
       await Promise.all(

@@ -1,3 +1,4 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -18,6 +19,7 @@ interface AlaCarteModalProps {
 
 const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps) => {
   const [open, setOpen] = useState(false);
+  const payCenters = usePayCenters("spend");
   const [selected, setSelected] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [topUpOpen, setTopUpOpen] = useState(false);
@@ -40,7 +42,7 @@ const AlaCarteModal = ({ bundle, onAddToCart, userCredits }: AlaCarteModalProps)
   const chosen = streams.filter((s) => selected.includes(s.stream));
   const totalCost = chosen.reduce((sum, s) => sum + s.price, 0);
   const totalRecords = chosen.reduce((sum, s) => sum + s.recordCount, 0);
-  const canAfford = userCredits >= totalCost;
+  const canAfford = payCenters.centers.length > 0 || userCredits >= totalCost;
   const allSelected = streams.length > 0 && selected.length === streams.length;
 
   const toggle = (stream: string, checked: boolean) => {

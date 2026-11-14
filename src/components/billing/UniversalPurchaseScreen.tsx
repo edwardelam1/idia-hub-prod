@@ -57,7 +57,7 @@ const UniversalPurchaseScreen = () => {
   const plan = PLANS.find((p) => p.id === selectedPlan) || PLANS[0];
   const availableUSDC = walletBalance?.usdc_balance ?? 0;
   const payCenters = usePayCenters("buy");
-  const [walletSource, setWalletSource] = useState("personal");
+  const [walletSource, setWalletSource] = useState(searchParams.get("pay_center") ?? "personal");
   const destinationValid = walletSource === "personal" || payCenters.centers.some((p) => p.id === walletSource);
   const shortfall = Math.max(0, plan.price - availableUSDC);
   const hasEnoughBalance = shortfall <= 0;

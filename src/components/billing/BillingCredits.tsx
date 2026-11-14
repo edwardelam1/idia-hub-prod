@@ -89,6 +89,7 @@ const BillingCredits = () => {
             <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-primary" /> Active
           </Badge>
         </div>
+        <WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} />
         <TabsList className="grid h-auto w-full grid-cols-3 bg-muted/50 p-1 sm:w-auto sm:inline-grid">
           <TabsTrigger value="overview" className="gap-1.5 px-2 text-xs sm:text-sm"><Gauge className="h-3.5 w-3.5" />Overview</TabsTrigger>
           <TabsTrigger value="invoices" className="gap-1.5 px-2 text-xs sm:text-sm"><FileText className="h-3.5 w-3.5" />Invoices</TabsTrigger>
@@ -98,7 +99,6 @@ const BillingCredits = () => {
 
       <div className="flex-1 overflow-auto px-3 py-4 sm:px-6 sm:py-6">
         <TabsContent value="overview" className="space-y-3 mt-0">
-          <WalletSourceSelector centers={payCenters.centers} value={walletSource} onChange={setWalletSource} />
           <Card className="border-primary/20 bg-gradient-to-br from-card to-primary/5">
             <CardContent className="p-4 sm:p-6">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Available credits</p>
@@ -281,7 +281,7 @@ const BillingCredits = () => {
               <Button onClick={() => setShowPlans(true)} className="w-full sm:w-auto">Change plan</Button>
             </>
           )}
-          <AvailablePlansDialog open={showPlans} onOpenChange={setShowPlans} currentTier={currentTier} />
+          <AvailablePlansDialog open={showPlans} onOpenChange={setShowPlans} currentTier={currentTier} payCenterId={walletSource === "personal" ? undefined : walletSource} />
         </TabsContent>
       </div>
     </Tabs>
