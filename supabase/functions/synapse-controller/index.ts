@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
     const referenceId = `SYN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     // 4. ATOMIC LEDGER & EGRESS WRITE
-    const [ledgerResult, egressResult] = await Promise.all([
+    const ledgerResult = await
       adminClient
         .from("synapse_credit_ledger")
         .insert({
@@ -305,9 +305,9 @@ Deno.serve(async (req) => {
           },
         })
         .select("id")
-        .single(),
-
-      adminClient
+        .single();
+    if (ledgerResult.error) throw new Error(`Ledger rejection: ${ledgerResult.error.message}`);
+    const egressResult = await adminClient
         .from("egress_logs")
         .insert({
           user_id: user_id,
@@ -330,8 +330,7 @@ Deno.serve(async (req) => {
           },
         })
         .select("id")
-        .single(),
-    ]);
+        .single();
 
     if (ledgerResult.error) throw new Error(`Ledger rejection: ${ledgerResult.error.message}`);
     if (egressResult.error) throw new Error(`Egress failure: ${egressResult.error.message}`);

@@ -36,8 +36,9 @@ export async function featureRoute(req: Request, db: Db, owner: string, path: st
     return data;
   });
   if (req.method === "POST" && path === "/v1/features/sessions") {
+    const payment = await req.json().catch(() => ({}));
     const result = await phase(`${trace}.FeedSessionStart`, async () => {
-      const { data, error: fault } = await db.rpc("start_feature_feed_session", { _owner: owner, _topic: topic });
+      const { data, error: fault } = await db.rpc(payment.pay_center_id ? "start_pay_center_feed_session" : "start_feature_feed_session", { _owner: owner, _topic: topic, ...(payment.pay_center_id ? { _pay_center_id: payment.pay_center_id } : {}) });
       if (fault) throw new Error(fault.message);
       return data;
     });

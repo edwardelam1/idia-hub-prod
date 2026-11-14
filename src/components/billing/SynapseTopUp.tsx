@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { usePayCenters } from "@/hooks/usePayCenters";
 import { WalletSourceSelector } from "./WalletSourceSelector";
 // src/components/billing/SynapseTopUp.tsx
@@ -57,7 +58,8 @@ const SynapseTopUp = () => {
   const { balance: walletBalance, refreshBalance: refreshWalletBalance } = useWalletBalance();
   const availableUSDC = walletBalance?.usdc_balance ?? 0;
   const payCenters = usePayCenters("buy");
-  const [walletSource, setWalletSource] = useState("personal");
+  const [searchParams] = useSearchParams();
+  const [walletSource, setWalletSource] = useState(searchParams.get("pay_center") ?? "personal");
   const destinationValid = walletSource === "personal" || payCenters.centers.some((p) => p.id === walletSource);
 
   const [selectedTier, setSelectedTier] = useState(5000);

@@ -13,9 +13,10 @@ interface AvailablePlansDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentTier?: string;
+  payCenterId?: string;
 }
 
-const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: AvailablePlansDialogProps) => {
+const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base', payCenterId }: AvailablePlansDialogProps) => {
   const navigate = useNavigate();
 
   return (
@@ -91,7 +92,7 @@ const AvailablePlansDialog = ({ open, onOpenChange, currentTier = 'base' }: Avai
                   disabled={isCurrent}
                   onClick={() => {
                     onOpenChange(false);
-                    navigate(`/purchase?plan=${tier}`);
+                    navigate(`/purchase?plan=${tier}${payCenterId ? `&pay_center=${payCenterId}` : ""}`);
                   }}
                 >
                   {isCurrent ? 'Current Plan' : 'Select Plan'}

@@ -1,3 +1,4 @@
+import { usePayCenters } from "@/hooks/usePayCenters";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -26,6 +27,7 @@ interface BundleCardProps {
 
 const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: BundleCardProps) => {
   const navigate = useNavigate();
+  const payCenters = usePayCenters("spend");
   const { refreshBalance } = useSynapseCredits();
   const [isAccessing, setIsAccessing] = useState(false);
 
@@ -50,7 +52,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
 
   const handleFullDatasetAccess = async () => {
     if (isAccessing) return;
-    if (userCredits < (bundle.price ?? 1)) return;
+    if (!payCenters.centers.length && userCredits < (bundle.price ?? 1)) return;
     setIsAccessing(true);
     try {
       const { data, error } = await supabase.functions.invoke('marketplace-bundle-access', {
@@ -221,14 +223,14 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
             <Button
               className="min-h-11 w-full"
               onClick={handleFullDatasetAccess}
-              disabled={userCredits < bundle.price || isAccessing}
+              disabled={(!payCenters.centers.length && userCredits < bundle.price) || isAccessing}
             >
               {isAccessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Issuing Liability Shield…
                 </>
-              ) : userCredits < bundle.price ? (
+              ) : !payCenters.centers.length && userCredits < bundle.price ? (
                 'Insufficient Credits'
               ) : (
                 <>

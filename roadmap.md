@@ -1,10 +1,12 @@
 # Roadmap
 
 ## Multi-pay-center wallets
-- [ ] Multi-department assignments and audited buying/spending permissions.
-- [ ] Personal / Pay Center purchase choices and confirmed settlement routing.
-- [ ] Per-transaction spending selection with server-side authorization.
-- [ ] Regression tests and mobile checks; authenticated financial flow needs an available account session.
+- [x] Multi-department assignments and audited buying/spending permissions.
+- [x] Personal / Pay Center purchase choices and confirmed USDC settlement routing.
+- [x] Per-transaction spending selection and server-side department authorization for bundles, terminal, Best Friend, Liability Shield, utility settlement and hourly feeds.
+- [x] 14 wallet/team tests and four feed tests pass; deployed invalid-token purchase/spend requests return 401; build passes.
+- [ ] Verify signed-in assignments, selection and paid settlement — external unmanaged authentication supplies no test session; browser checks at 393/587/1280 reach only the splash boundary.
+- [ ] Enable verified card-funded department credits — existing card path lacks verified provider settlement; unverified fiat credit minting is blocked.
 
 ## Mobile-first team status, photos, and IDIA KEY input
 - [x] Put tappable access status first, using genuine grant/revoke dates without changing access actions.
