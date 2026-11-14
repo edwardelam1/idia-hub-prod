@@ -35,7 +35,7 @@ supabase.functions.invoke = (async (name: string, options?: any) => {
     try {
       const source = await selectCreditSource(name, options?.body ?? {});
       if (source === null) return { data: null, error: new Error("Payment cancelled") };
-      options = { ...options, body: { ...options?.body, ...source } };
+      options = { ...options, body: { ...options?.body, pay_center_id: source.pay_center_id } };
     } catch (error) { return { data: null, error }; }
   }
   return invoke(name, options);
