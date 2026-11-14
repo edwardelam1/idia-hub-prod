@@ -9,6 +9,7 @@ import { AccessStatus } from "./AccessStatus";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { History, Landmark, Loader2, Lock, ShieldOff, ShieldCheck, Ghost, UserCircle2 } from "lucide-react";
+import { describePayCenterPermission } from "@/lib/team-presentation";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -31,11 +32,12 @@ interface Change {
   changed_by_name: string | null; created_at: string;
 }
 
-const fmt = (field: string | null, v: string | null) => {
+const fmt = (field: string | null, v: string | null, centerName: (id: string) => string | undefined = () => undefined) => {
+  if (field === "pay_center_permissions") return describePayCenterPermission(v, centerName);
   if (v == null) return "—";
   if (field === "platform_role") return ROLE_LABEL[v as PlatformRole] ?? v;
   if (field === "can_spend_company_credits" || field === "can_buy_credits") return v === "true" ? "Allowed" : "Not allowed";
-  if (field === "status") return v === "active" ? "Active" : "Revoked";
+  if (field === "status") return v === "active" ? "Active" : v === "inactive" ? "Deactivated" : "Revoked";
   return v;
 };
 
@@ -74,7 +76,11 @@ export function EmployeeProfileSheet({
       name: emp?.name ?? target.name, job_title: emp?.job_title ?? "", platform_role: (emp?.platform_role ?? target.platform_role) as PlatformRole,
       hire_date: emp?.hire_date ?? "", notes: emp?.notes ?? "",
     };
-    const { data: assignments } = await supabase.from("employee_pay_centers").select("pay_center_id,can_spend,can_buy").eq("employee_id", target.id);
+    const { data: assignments, error: assignErr } = await supabase.from("employee_pay_centers").select("pay_center_id,can_spend,can_buy").eq("employee_id", target.id);
+    if (assignErr) {
+      console.error("[PHASE_ERROR] EmployeeProfileSheet.loadAssignments", assignErr.message);
+      toast({ title: "Couldn't load credit access", description: assignErr.message, variant: "destructive" });
+    }
     const c = assignments ?? [];
     setCredit(c); setCreditOrig(c);
     if (businessId) {
@@ -82,7 +88,7 @@ export function EmployeeProfileSheet({
       setCenters(w?.pay_centers ?? []);
     }
     setForm(f); setOriginal(f); setHistory(hist ?? []); setLoading(false);
-  }, [target, businessId]);
+  }, [target, businessId, toast]);
 
   const saveCredit = async () => {
     if (!target) return;
@@ -130,6 +136,7 @@ export function EmployeeProfileSheet({
     onChanged(); load();
   };
 
+  const centerName = (id: string) => centers.find((p) => p.id === id)?.name;
   const dirty = JSON.stringify(form) !== JSON.stringify(original);
   const revoked = target?.status !== "active";
   const roleOptions: PlatformRole[] = actorRole === "org_admin" ? ["org_admin", "team_lead", "team_member"] : ["team_lead", "team_member"];
@@ -224,11 +231,11 @@ export function EmployeeProfileSheet({
                   {history.map((c) => (
                     <li key={c.id} className="rounded-lg border bg-card p-3 text-xs">
                       <p className="font-medium text-foreground">
-                        {c.action === "revoke" ? "Access revoked" : c.action === "grant" ? "Access granted" : `${FIELD_LABEL[c.field ?? ""] ?? c.field} changed`}
+                        {c.action === "revoke" ? "Access revoked" : c.action === "grant" ? "Access granted" : c.action === "deactivate" ? "Profile deactivated" : c.action === "activate" ? "Profile activated" : c.field === "pay_center_permissions" ? (c.old_value == null ? "Department access added" : c.new_value == null ? "Department access removed" : "Department access changed") : `${FIELD_LABEL[c.field ?? ""] ?? c.field} changed`}
                       </p>
-                      {c.action !== "revoke" && c.action !== "grant" && (
+                      {!["revoke", "grant", "activate", "deactivate"].includes(c.action) && (
                         <p className="mt-1 text-muted-foreground break-words">
-                          <span className="line-through">{fmt(c.field, c.old_value)}</span> → <span className="text-foreground">{fmt(c.field, c.new_value)}</span>
+                          <span className="line-through">{fmt(c.field, c.old_value, centerName)}</span> → <span className="text-foreground">{fmt(c.field, c.new_value, centerName)}</span>
                         </p>
                       )}
                       <p className="mt-1 text-muted-foreground">{c.changed_by_name ?? "Team admin"} · {new Date(c.created_at).toLocaleString()}</p>
