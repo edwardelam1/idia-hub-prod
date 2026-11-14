@@ -1,3 +1,4 @@
+import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -22,7 +23,11 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    const { user_id, query_cost_credits, query_type, bundle_id } = await req.json();
+    const { user_id, query_cost_credits, query_type, bundle_id, pay_center_id } = await req.json();
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+    const { data: identity, error: identityError } = await supabase.auth.getUser(token ?? "");
+    if (identityError || identity.user?.id !== user_id) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+    const companyMetadata = companyCreditMetadata(pay_center_id, -Number(query_cost_credits));
 
     if (!user_id || !query_cost_credits || query_cost_credits <= 0) {
       return new Response(JSON.stringify({ error: "Invalid parameters" }), {
@@ -37,7 +42,7 @@ Deno.serve(async (req) => {
     if (balanceError) throw balanceError;
 
     const currentBalance = Number(balance ?? 0);
-    if (currentBalance < query_cost_credits) {
+    if (!pay_center_id && currentBalance < query_cost_credits) {
       return new Response(
         JSON.stringify({
           error: "Insufficient Synapse Credits",
@@ -60,6 +65,7 @@ Deno.serve(async (req) => {
         entry_type: "deduction",
         status: "PENDING",
         metadata: {
+          ...companyMetadata,
           query_type: query_type || "data_query",
           bundle_id: bundle_id || null,
           cost_credits: query_cost_credits,

@@ -1,3 +1,4 @@
+import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { privateKeyToAccount } from "https://esm.sh/viem@2.9.20/accounts";
@@ -114,6 +115,7 @@ serve(async (req) => {
     } = body;
 
     const egressFee = egress_fee;
+    const companyMetadata = companyCreditMetadata(body.pay_center_id, -Math.abs(Number(egressFee)));
     const referenceId = reference_id;
 
     const normalizedClientId = typeof client_id === "string" ? client_id.trim() : "";
@@ -156,7 +158,8 @@ serve(async (req) => {
         .from("synapse_credit_ledger")
         .insert({
           user_id: userId,
-          amount: egressFee,
+          amount: body.pay_center_id ? 0 : egressFee,
+          metadata: companyMetadata,
           entry_type: "usage",
           status: "settled",
           description: "Liability Shield Payload Egress Fee",

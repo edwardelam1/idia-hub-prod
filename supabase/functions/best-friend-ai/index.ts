@@ -1053,6 +1053,15 @@ serve(async (req) => {
     const normalizedLocationString = context?.location_string?.trim() || undefined;
 
     operatorId = context?.platformGuid || context?.userId;
+    const authToken = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+    const identityClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const { data: identity, error: identityError } = await identityClient.auth.getUser(authToken ?? "");
+    if (identityError || !identity.user) throw new Error("Authentication required");
+    operatorId = identity.user.id;
+    if (rawPayload.pay_center_id) {
+      const { error } = await identityClient.rpc("authorize_pay_center", { _user_id: operatorId, _pay_center_id: rawPayload.pay_center_id, _operation: "spend" });
+      if (error) throw new Error("Not authorized to spend from this pay center");
+    }
 
     if (!openAiApiKey) {
       console.info("[BEGIN: BestFriendAI.Environment.Error] Checking OpenAI API Key configuration.");
@@ -1218,6 +1227,7 @@ serve(async (req) => {
             },
             body: JSON.stringify({
               user_id: operatorId,
+              pay_center_id: rawPayload.pay_center_id,
               client_id: client_id || "IDIA_HUB_APP",
               aca_record_ids: acaRef,
               intent_type: acaIntent.mode === "list" ? "ACA_CATALOG_LOOKUP" : "ACA_FILE_INSPECT",
@@ -1368,6 +1378,7 @@ serve(async (req) => {
             },
             body: JSON.stringify({
               user_id: operatorId,
+              pay_center_id: rawPayload.pay_center_id,
               client_id: client_id || "IDIA_HUB_APP",
               aca_record_ids: consumedReceipt,
               intent_type: isDataScientistMode ? "MARKETPLACE_RESEARCH" : "BEST_FRIEND_AI_CHAT",

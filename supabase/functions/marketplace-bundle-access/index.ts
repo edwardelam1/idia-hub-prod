@@ -172,6 +172,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         user_id: userId,
+        pay_center_id: body.pay_center_id,
         client_id: "IDIA_HUB_MARKETPLACE",
         intent_type: "MARKETPLACE_BUNDLE_ACCESS",
         sub_module_id: bundle.category ?? "general",
