@@ -1,3 +1,4 @@
+import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getRoute } from "../_shared/payAppRouting.ts";
 import { SECTOR_VALUES } from "../_shared/sectorValues.ts";
@@ -219,6 +220,7 @@ Deno.serve(async (req) => {
       sub_module_id = "general",
       aca_record_ids: rawIds = [],
       metadata = {},
+      pay_center_id,
       country_of_origin = "US",
       location_string,
     } = body;
@@ -266,6 +268,11 @@ Deno.serve(async (req) => {
       `[SYNAPSE_CONTROLLER:FEE_RESOLVED] ${feeCR} CR @ weight ${buyerWeight} × records ${verifiedHashes.length} (factor ${recordFactor})`,
     );
 
+    const companyMetadata = companyCreditMetadata(pay_center_id, -feeCR);
+    if (pay_center_id) {
+      const { error } = await adminClient.rpc("authorize_pay_center", { _user_id: user_id, _pay_center_id: pay_center_id, _operation: "spend" });
+      if (error) throw new Error("Not authorized to spend from this pay center");
+    }
     const totalSynapseDeduction = -feeCR;
     const fiatEquivalentValue = feeCR * 0.75;
 
@@ -290,6 +297,7 @@ Deno.serve(async (req) => {
           description: `Synapse Gas: ${intent_type} | Sector: ${sectorLabel} [${feeCR} CR]`,
           reference_id: referenceId,
           metadata: {
+            ...companyMetadata,
             buyer_weight: buyerWeight,
             sector_label: sectorLabel,
             record_factor: recordFactor,
@@ -313,6 +321,7 @@ Deno.serve(async (req) => {
           data_points_count: verifiedHashes.length,
           metadata: {
             ...metadata,
+            ...companyMetadata,
             sectorLabel,
             sector_label: sectorLabel,
             buyer_weight: buyerWeight,

@@ -1,3 +1,4 @@
+import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 // supabase/functions/top-up-credits/index.ts
 // Hardened payload contract: aligned with Hub and Life application financial structures.
 //
@@ -77,6 +78,17 @@ Deno.serve(async (req: Request) => {
     stage = "INIT_ADMIN_CLIENT";
     console.log(`[BEGIN: ${stage}]`);
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+    if (!token) return new Response(JSON.stringify({ error: "Authentication required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || authData.user?.id !== user_id) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { data: buyer } = await supabase.from("profiles").select("wallet_address").eq("id", user_id).maybeSingle();
+    if (routing !== "on-chain") throw new Error("Verified payment settlement is required. Use USDC.");
+    if (buyer?.wallet_address?.toLowerCase() !== user_wallet?.toLowerCase()) throw new Error("Wallet does not match your account");
+    if (body.pay_center_id) {
+      const { error } = await supabase.rpc("authorize_pay_center", { _user_id: user_id, _pay_center_id: body.pay_center_id, _operation: "buy" });
+      if (error) throw new Error("Not authorized to buy credits for this pay center");
+    }
     console.log(`[END: ${stage}]`);
 
     stage = "IDEMPOTENCY_CHECK";
@@ -108,6 +120,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const baseMetadata = {
+      ...companyCreditMetadata(body.pay_center_id, credit_amount),
       class: "Synapse_Purchase",
       product_class: "SAAS_UTILITY_PURCHASE",
       fund: routing === "on-chain" ? "STABLECOIN_RESERVE" : "CORPORATE_REVENUE",
@@ -127,7 +140,7 @@ Deno.serve(async (req: Request) => {
       console.log(`[BEGIN: ${stage}] Relayer dispatching ${usd_amount} USDC pull from ${user_wallet}`);
 
       const dispatchResult = await dispatchBuyerUsdcCharge({
-        buyer_wallet: user_wallet!,
+        buyer_wallet: user_wallet ?? "",
         usd_amount: usd_amount,
       });
 
@@ -136,7 +149,8 @@ Deno.serve(async (req: Request) => {
         throw new Error(`USDC_CHARGE_REJECTED: ${dispatchResult.code}`);
       }
 
-      const txHash = dispatchResult.hash!;
+      const txHash = dispatchResult.hash;
+      if (!txHash) throw new Error("Charge dispatch returned no transaction hash");
       console.log(`[END: ${stage}] dispatched hash=${txHash}`);
 
       stage = "LEDGER_INSERT_PENDING";
@@ -152,13 +166,14 @@ Deno.serve(async (req: Request) => {
           blockchain_tx_hash: txHash,
           metadata: { ...baseMetadata, settlement_phase: "dispatched" },
         })
-        .select("id")
+        .select("id,metadata")
         .single();
 
       if (pendingError) {
         throw new Error(`LEDGER_INSERT_FAILED: ${pendingError.message}`);
       }
-      const ledgerId = pendingRow!.id as string;
+      if (!pendingRow) throw new Error("Missing pending purchase record");
+      const ledgerId = pendingRow.id as string;
       console.log(`[END: ${stage}] pending ledger row=${ledgerId}`);
 
       // ---- Phase 2: background receipt confirmation ----
@@ -171,7 +186,7 @@ Deno.serve(async (req: Request) => {
               .from("synapse_credit_ledger")
               .update({
                 status: "completed",
-                metadata: { ...baseMetadata, settlement_phase: "confirmed" },
+                metadata: { ...pendingRow.metadata, settlement_phase: "confirmed" },
               })
               .eq("id", ledgerId);
             if (upErr) {
@@ -193,7 +208,7 @@ Deno.serve(async (req: Request) => {
               .update({
                 status: "failed",
                 metadata: {
-                  ...baseMetadata,
+                  ...pendingRow.metadata,
                   settlement_phase: "failed",
                   failure_code: confirmation.code,
                   failure_reason: confirmation.message,
@@ -210,7 +225,7 @@ Deno.serve(async (req: Request) => {
               .from("synapse_credit_ledger")
               .update({
                 metadata: {
-                  ...baseMetadata,
+                  ...pendingRow.metadata,
                   settlement_phase: "awaiting_confirmation",
                   last_confirm_code: confirmation.code,
                   last_confirm_message: confirmation.message,
@@ -226,7 +241,7 @@ Deno.serve(async (req: Request) => {
             .from("synapse_credit_ledger")
             .update({
               metadata: {
-                ...baseMetadata,
+                ...pendingRow.metadata,
                 settlement_phase: "awaiting_confirmation",
                 last_confirm_code: "BACKGROUND_EXCEPTION",
                 last_confirm_message: bgErr?.message ?? String(bgErr),

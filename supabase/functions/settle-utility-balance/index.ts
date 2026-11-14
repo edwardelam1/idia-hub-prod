@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const { data: bal, error: balErr } = await adminClient.rpc("get_synapse_balance", { uid: userId });
     if (balErr) console.warn(`[PHASE_END: SettleUtility.BalanceCheck] Balance lookup failed: ${balErr.message}`);
     const available = Number(bal ?? NaN);
-    if (Number.isFinite(available) && available < amountDue && eventIds.length > 0) {
+    if (!reqBody.pay_center_id && Number.isFinite(available) && available < amountDue && eventIds.length > 0) {
       console.warn(`[PHASE_END: SettleUtility.BalanceCheck] Insufficient: available=${available} due=${amountDue}`);
       return json({ error: "INSUFFICIENT_CREDITS", shortfall: round4(amountDue - available), amount_due: amountDue });
     }
@@ -116,6 +116,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         user_id: userId,
+        pay_center_id: reqBody.pay_center_id,
         client_id: reqBody.client_id || "IDIA_HUB_APP",
         aca_record_ids: consumedReceipt,
         intent_type: "IDENTITY_VERIFICATION_SETTLEMENT",
