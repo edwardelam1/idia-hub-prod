@@ -6,7 +6,7 @@ import { SettingsBilling } from '@/components/settings/SettingsBilling';
 import { User, Building2, CreditCard } from 'lucide-react';
 
 const SettingsPage = () => {
-  const { isAdminRole } = useAuth();
+  const { canManageBusiness } = useAuth();
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
@@ -23,7 +23,7 @@ const SettingsPage = () => {
             <User className="h-3.5 w-3.5" />
             My Profile
           </TabsTrigger>
-          {isAdminRole && (
+          {canManageBusiness && (
             <TabsTrigger value="business" className="flex items-center gap-2 text-xs sm:text-sm">
               <Building2 className="h-3.5 w-3.5" />
               Business Profile & Team
@@ -39,7 +39,7 @@ const SettingsPage = () => {
           <SettingsProfile />
         </TabsContent>
 
-        {isAdminRole && (
+        {canManageBusiness && (
           <TabsContent value="business">
             <SettingsBusinessProfile />
           </TabsContent>

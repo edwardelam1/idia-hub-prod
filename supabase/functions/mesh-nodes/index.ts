@@ -9,13 +9,13 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { nodeKeyExpiry, tokenAssuranceLevel } from "../_shared/vulture-cjis.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 const IP_RE = /^[0-9a-fA-F:.]+(\/\d{1,3})?$/;
 const IpList = z.array(z.string().trim().regex(IP_RE)).max(32);
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("create"), label: z.string().trim().min(1).max(80), ip_allowlist: IpList.default([]), cjis_isolated: z.boolean().default(false) }),
+  z.object({ action: z.literal("create"), business_id: z.string().uuid().optional(), label: z.string().trim().min(1).max(80), ip_allowlist: IpList.default([]), cjis_isolated: z.boolean().default(false) }),
   z.object({ action: z.literal("revoke"), id: z.string().uuid(), reason: z.string().trim().max(200).optional() }),
   z.object({ action: z.literal("rotate"), id: z.string().uuid() }),
   z.object({ action: z.literal("update_allowlist"), id: z.string().uuid(), ip_allowlist: IpList }),
@@ -49,12 +49,12 @@ Deno.serve(async (req) => {
     else console.log(`[PHASE_END] AUDIT ${actionType}`);
   };
 
-  const mint = async (userId: string, label: string, ipAllowlist: string[], cjis: boolean, rotatedFrom: string | null) => {
+  const mint = async (userId: string, businessId: string | null, label: string, ipAllowlist: string[], cjis: boolean, rotatedFrom: string | null) => {
     const rawKey = `vnk_${randHex(32)}`;
     const nodeId = `node_${randHex(6)}`;
     const expiresAt = nodeKeyExpiry().toISOString();
     const { data, error } = await admin.from("mesh_nodes").insert({
-      node_id: nodeId, tenant_id: userId, label, ip_allowlist: ipAllowlist, cjis_isolated: cjis,
+      node_id: nodeId, tenant_id: userId, business_id: businessId, label, ip_allowlist: ipAllowlist, cjis_isolated: cjis,
       token_hash: await sha256Hex(rawKey), key_prefix: rawKey.slice(0, 12), expires_at: expiresAt, rotated_from: rotatedFrom,
     }).select("id").single();
     if (error) throw new Error(`mint failed: ${error.message}`);
@@ -92,19 +92,37 @@ Deno.serve(async (req) => {
     console.log(`[PHASE_END] VALIDATE action=${input.action}`);
 
     if (input.action === "create") {
+      const { data: accessRows, error: accessError } = await admin.rpc("resolve_service_access", { _user_id: userId, _service: "vulture" });
+      if (accessError) throw accessError;
+      const access = accessRows?.[0];
+      const businessId = input.business_id ?? access?.business_id ?? null;
+      if (businessId) {
+        const { data: permitted, error } = await admin.rpc("can_manage_vulture_nodes", { _user_id: userId, _business_id: businessId });
+        if (error) throw error;
+        if (permitted !== true) return json({ error: "An active Org Admin or Team Lead is required for this company." }, 403);
+      } else if (access?.is_operator !== true) {
+        return json({ error: "The Vulture is not provisioned for your company." }, 403);
+      }
       console.log("[PHASE_START] MINT");
-      const m = await mint(userId, input.label, input.ip_allowlist, input.cjis_isolated, null);
-      await audit(userId, "mesh_key_minted", { node_id: m.nodeId, cjis_isolated: input.cjis_isolated, expires_at: m.expiresAt });
+      const m = await mint(userId, businessId, input.label, input.ip_allowlist, input.cjis_isolated, null);
+      await audit(userId, "mesh_key_minted", { node_id: m.nodeId, business_id: businessId, cjis_isolated: input.cjis_isolated, expires_at: m.expiresAt });
       console.log(`[PHASE_END] MINT node=${m.nodeId}`);
       return json({ node_id: m.nodeId, key: m.rawKey, label: input.label, expires_at: m.expiresAt });
     }
 
     console.log("[PHASE_START] LOAD_NODE");
     const { data: node, error: nodeErr } = await admin.from("mesh_nodes")
-      .select("id, node_id, tenant_id, label, ip_allowlist, status, cjis_isolated").eq("id", input.id).maybeSingle();
+      .select("id, node_id, tenant_id, business_id, label, ip_allowlist, status, cjis_isolated").eq("id", input.id).maybeSingle();
     if (nodeErr) throw nodeErr;
-    if (!node || node.tenant_id !== userId) {
+    if (!node) {
       console.error("[PHASE_END] LOAD_NODE not found or not owned");
+      return json({ error: "Node not found." }, 404);
+    }
+    if (node.business_id) {
+      const { data: permitted, error } = await admin.rpc("can_manage_vulture_nodes", { _user_id: userId, _business_id: node.business_id });
+      if (error) throw error;
+      if (permitted !== true) return json({ error: "Not authorized to manage this company's nodes." }, 403);
+    } else if (node.tenant_id !== userId) {
       return json({ error: "Node not found." }, 404);
     }
     console.log(`[PHASE_END] LOAD_NODE node=${node.node_id} status=${node.status}`);
@@ -127,9 +145,9 @@ Deno.serve(async (req) => {
 
     if (input.action === "rotate") {
       console.log("[PHASE_START] ROTATE");
-      const m = await mint(userId, node.label, node.ip_allowlist ?? [], node.cjis_isolated === true, node.id);
+      const m = await mint(node.tenant_id, node.business_id, node.label, node.ip_allowlist ?? [], node.cjis_isolated === true, node.id);
       if (node.status !== "revoked") await revoke("rotated");
-      await audit(userId, "mesh_key_rotated", { node_id: node.node_id, new_node_id: m.nodeId, expires_at: m.expiresAt });
+      await audit(userId, "mesh_key_rotated", { node_id: node.node_id, business_id: node.business_id, new_node_id: m.nodeId, expires_at: m.expiresAt });
       console.log(`[PHASE_END] ROTATE new=${m.nodeId}`);
       return json({ node_id: m.nodeId, key: m.rawKey, label: node.label, expires_at: m.expiresAt });
     }

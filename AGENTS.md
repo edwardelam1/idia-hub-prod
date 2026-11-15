@@ -1,5 +1,8 @@
 # Architecture decisions
 
+- Business navigation derives from active employee memberships, never subscription tiers or platform operator roles; tenant lookup fails closed instead of selecting an arbitrary or demo business.
+- Vulture node management is scoped to a provisioned business's active Org Admins/Team Leads with AAL2; rotations preserve the original tenant attribution, token hashes are excluded from browser grants, and ambiguous legacy ownership is never guessed.
+
 - Team identity display uses a narrowly projected, active-business-scoped RPC rather than widening profiles RLS; key availability checks require an active org_admin employee and never provision accounts or return personal fields.
 - Share IDIA KEY formatting and access-date resolution in tested presentation helpers; access timestamps derive from matching audit events and unknown revocation dates remain unknown.
 

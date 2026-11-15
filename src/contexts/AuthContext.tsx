@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { businessRole, canManageBusiness, dashboardRole, type BusinessMembership } from "@/lib/business-membership";
 
 // --- TYPES & BORDERS ---
 export type AccountType = "individual" | "business";
@@ -38,6 +39,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isBusinessAccount: boolean;
   isAdminRole: boolean;
+  canManageBusiness: boolean;
   isLoading: boolean;
   subscriptionTier: SubscriptionTier;
   activePerspective: AccountType;
@@ -54,16 +56,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // --- HELPERS ---
 const buildUserFromSession = (session: Session, subscription: any, profileData: ProfileData | null): AuthUser => {
-  const tier = subscription?.tier?.toLowerCase() ?? "";
-  let role = "team-member";
-
-  // Enterprise logic grants Org Admin status
-  if (tier === "enterprise") role = "organization-admin";
-  // C-Suite (platform_users.platform_role) overrides tier-based role downstream.
-
   return {
     user_id: session.user.id,
-    role,
+    role: "team-member",
     account_status: subscription ? "AUTHORIZED" : "PENDING",
     account_type: (profileData?.account_type as AccountType) || "individual",
     email: session.user.email,
@@ -77,6 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier>("none");
   const [activePerspective, setActivePerspective] = useState<AccountType>("individual");
+  const [businessMemberships, setBusinessMemberships] = useState<BusinessMembership[]>([]);
 
   const switchPerspective = (type: AccountType) => {
     console.log(`[PerspectiveGate] Switching to: ${type}`);
@@ -138,6 +134,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           console.log(
             "[AuthGate] !!! FATAL: No Sovereign Identity (platform_guid) found. Redirecting to Life by IDIA.",
           );
+          await supabase.auth.signOut();
+          setBusinessMemberships([]);
           window.location.href = `https://life.thebigidia.com`;
           return;
         }
@@ -173,7 +171,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const tier = deriveTier(sub);
         setSubscriptionTier(tier);
-        const baseUser = buildUserFromSession(session, sub, prof);
+        const { data: memberships, error: membershipError } = await supabase.rpc("get_my_business_memberships");
+        if (membershipError) console.error("[AuthGate] Business membership lookup failed:", membershipError.message);
+        const activeMemberships = membershipError ? [] : (memberships ?? []);
+        setBusinessMemberships(activeMemberships);
+        const baseUser = { ...buildUserFromSession(session, sub, prof), role: dashboardRole(businessRole(activeMemberships)) };
 
         // --- C-Suite override: platform_users.platform_role = 'csuite' wins over tier
         let finalUser = baseUser;
@@ -186,8 +188,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           if (platformRow?.platform_role === "csuite") {
             finalUser = { ...baseUser, role: "csuite" };
             console.log("[AuthGate] --- C-Suite operator detected: role=csuite");
-          } else if (platformRow?.platform_role) {
-            finalUser = { ...baseUser, role: platformRow.platform_role };
           }
         } catch (e) {
           console.warn("[AuthGate] platform_users lookup skipped:", e);
@@ -221,6 +221,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null);
         setProfile(null);
         setPiiData(null);
+        setBusinessMemberships([]);
         setSubscriptionTier("none");
         setIsLoading(false);
         console.log("[AuthGate] --- SESSION: No user detected.");
@@ -244,9 +245,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async (emailOrRole: string, password?: string) => {
     console.log("[AuthGate] >>> START: Login Sequence");
+    if (!password) throw new Error("Password is required.");
     const { error } = await supabase.auth.signInWithPassword({
       email: emailOrRole,
-      password: password!,
+      password,
     });
     if (error) {
       console.error("[AuthGate] !!! ERROR: Login failed", error.message);
@@ -259,6 +261,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data } = await supabase.auth.getSession();
     const session = data.session;
     if (!session) return;
+    const { data: memberships, error } = await supabase.rpc("get_my_business_memberships");
+    setBusinessMemberships(error ? [] : (memberships ?? []));
     const { data: row } = await supabase
       .from("profiles")
       .select("avatar_url, account_type, terms_accepted, terms_accepted_at, terms_version")
@@ -280,6 +284,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setProfile(null);
     setPiiData(null);
+    setBusinessMemberships([]);
     setSubscriptionTier("none");
     await supabase.auth.signOut();
     localStorage.removeItem("idia_auth_token");
@@ -294,7 +299,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         piiData,
         isAuthenticated: !!user,
         isBusinessAccount: activePerspective === "business",
-        isAdminRole: user?.role === "organization-admin" || user?.role === "csuite",
+        isAdminRole: businessMemberships.some(({ platform_role }) => platform_role === "org_admin"),
+        canManageBusiness: canManageBusiness(businessMemberships),
         isLoading,
         subscriptionTier,
         activePerspective,
