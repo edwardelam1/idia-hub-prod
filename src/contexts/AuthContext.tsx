@@ -1,58 +1,11 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
+import React, { useContext, useState, useCallback, useEffect, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { businessRole, canManageBusiness, dashboardRole, type BusinessMembership } from "@/lib/business-membership";
 
-// --- TYPES & BORDERS ---
-export type AccountType = "individual" | "business";
-export type SubscriptionTier = "none" | "base" | "analyst" | "professional" | "enterprise";
+import { AuthContext, type AuthUser, type ProfileData, type PiiData, type AccountType, type SubscriptionTier } from "./auth-context";
+export type { AuthUser, PiiData, AccountType, SubscriptionTier } from "./auth-context";
 
-export interface AuthUser {
-  user_id: string;
-  role: string;
-  account_status: string;
-  account_type: AccountType;
-  email?: string;
-}
-
-export interface PiiData {
-  displayName: string | null;
-  fullName: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  platformGuid: string | null;
-  source: "secure_enclave" | "auth_metadata_stub" | "mock";
-}
-
-interface ProfileData {
-  avatar_url: string | null;
-  account_type: string | null;
-  terms_accepted?: boolean | null;
-  terms_accepted_at?: string | null;
-  terms_version?: string | null;
-}
-
-interface AuthContextType {
-  user: AuthUser | null;
-  profile: ProfileData | null;
-  piiData: PiiData | null;
-  isAuthenticated: boolean;
-  isBusinessAccount: boolean;
-  isAdminRole: boolean;
-  canManageBusiness: boolean;
-  isLoading: boolean;
-  subscriptionTier: SubscriptionTier;
-  activePerspective: AccountType;
-  switchPerspective: (type: AccountType) => void;
-  termsAccepted: boolean;
-  termsAcceptedAt: string | null;
-  termsVersion: string | null;
-  refreshProfile: () => Promise<void>;
-  login: (emailOrRole: string, password?: string) => Promise<void>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // --- HELPERS ---
 const buildUserFromSession = (session: Session, subscription: any, profileData: ProfileData | null): AuthUser => {
