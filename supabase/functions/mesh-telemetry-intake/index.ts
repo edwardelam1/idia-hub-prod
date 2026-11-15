@@ -174,6 +174,14 @@ Deno.serve(async (req) => {
       console.error(`[VULTURE_INTAKE_ABORTED][Trace: ${traceId}] Gateway sealed.`);
       return json({ error: "Mesh gateway is sealed. Ingest refused.", trace_id: traceId }, 503);
     }
+    if (access.businessId) {
+      const { data: tenantGate, error: tgErr } = await supabase.from("business_gateway_state").select("is_open").eq("business_id", access.businessId).maybeSingle();
+      if (tgErr) { console.error(`[VULTURE_GATEWAY_ERROR][Trace: ${traceId}] ${tgErr.message}`); return json({ error: "Gateway state unavailable.", trace_id: traceId }, 500); }
+      if (tenantGate && tenantGate.is_open === false) {
+        console.error(`[VULTURE_INTAKE_ABORTED][Trace: ${traceId}] Organization gateway sealed.`);
+        return json({ error: "Your organization's mesh gateway is sealed. Ingest refused.", trace_id: traceId }, 503);
+      }
+    }
     console.log(`[VULTURE_GATEWAY_END][Trace: ${traceId}] Gateway open.`);
 
     // ---- Raw fingerprint (before any parsing) ----
