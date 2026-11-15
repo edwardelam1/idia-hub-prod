@@ -8,6 +8,7 @@ import { Building2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getBusinessId } from '@/lib/business-access';
+import EnterpriseBuyerProfile from './EnterpriseBuyerProfile';
 import TeamManagement from '@/components/teams/TeamManagement';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -128,6 +129,8 @@ export const SettingsBusinessProfile = () => {
           )}
         </CardContent>
       </Card>
+
+      {businessId && <EnterpriseBuyerProfile businessId={businessId} canEdit={isAdminRole} />}
 
       {/* Live team roster — same source as the sidebar Team Management page */}
       <TeamManagement />
