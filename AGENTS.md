@@ -1,5 +1,7 @@
 # Architecture decisions
 
+- Declare authentication and credit React contexts in separate non-component modules so hot reload cannot replace context identity independently of mounted providers; missing-provider hooks must still fail closed.
+
 - Business navigation derives from active employee memberships, never subscription tiers or platform operator roles; tenant lookup fails closed instead of selecting an arbitrary or demo business.
 - Vulture node management is scoped to a provisioned business's active Org Admins/Team Leads with AAL2; rotations preserve the original tenant attribution, token hashes are excluded from browser grants, and ambiguous legacy ownership is never guessed.
 
