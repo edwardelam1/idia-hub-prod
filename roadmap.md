@@ -1,5 +1,11 @@
 # Roadmap
 
+## Enterprise Marketplace production readiness (in order)
+- [ ] Foundation: recognize active employee business roles independently of subscriptions; resolve provisioned services through employees; scope Vulture nodes to their business without changing historical attribution.
+- [ ] Enterprise profile and tenant airlock: company agreement, buyer requirements, wallet summary, MFA onboarding and organization-isolated gateway controls. Preserve hidden unprovisioned services and zero-PII identity rules.
+- [ ] Company-attributed Vulture billing, credential workspace and receipt-backed cleanroom exports.
+- [ ] Signed-in enterprise/Vulture acceptance checks — external unmanaged authentication currently supplies no test session.
+
 ## Multi-pay-center wallets
 - [x] Multi-department assignments and audited buying/spending permissions.
 - [x] Personal / Pay Center purchase choices and confirmed USDC settlement routing.
