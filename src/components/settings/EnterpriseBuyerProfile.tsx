@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatIdiaKey } from "@/lib/team-presentation";
 
 const CDLA_VERSION = "1.0";
-const INDUSTRIES = ["Healthcare", "Insurance", "Fintech", "Fleet Telematics", "Retail", "Fitness & Wellness", "Research", "Public Sector"];
+const FALLBACK_INDUSTRIES = ["Agriculture","Automotive","Aviation","Cannabis","Construction","E-Commerce","Education","Energy & Utilities","Entertainment","Event Services","Financial Services","Fitness & Wellness","Food & Beverage Production","Funeral Services","Government & Public","Grocer","Healthcare","Hospitality","Logistics","Manufacturing","Marine & Maritime","Media & Publishing","Mining & Extraction","Non-Profit","Personal Services","Pet Services","Professional Services","Real Estate","Retail","Security Services","Telecommunications","Travel & Tourism"];
 const LATENCY = [
   { v: "STREAMING", l: "Real-time stream" },
   { v: "INTRADAY", l: "Hourly / intraday" },
@@ -33,6 +33,14 @@ export default function EnterpriseBuyerProfile({ businessId, canEdit }: Props) {
   const [title, setTitle] = useState("");
   const [signing, setSigning] = useState(false);
   const [industries, setIndustries] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<string[]>(FALLBACK_INDUSTRIES);
+  const [industryQuery, setIndustryQuery] = useState("");
+  useEffect(() => {
+    supabase.from("taxonomy_verticals" as any).select("name").eq("is_active", true).order("name").then(({ data }) => {
+      const names = ((data ?? []) as any[]).map((r) => r.name).filter(Boolean);
+      if (names.length) setCatalog(Array.from(new Set(names)).sort((a, b) => a.localeCompare(b)));
+    });
+  }, []);
   const [latency, setLatency] = useState<string>("");
   const [destination, setDestination] = useState<string>("");
   const [savingReq, setSavingReq] = useState(false);
@@ -162,8 +170,12 @@ export default function EnterpriseBuyerProfile({ businessId, canEdit }: Props) {
         </CardHeader>
         <CardContent>
           <fieldset disabled={!canEdit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-1.5">
-              {INDUSTRIES.map((i) => (
+            <div className="flex items-center justify-between gap-2">
+              <Input value={industryQuery} onChange={(e) => setIndustryQuery(e.target.value)} placeholder="Search industries" className="h-9" />
+              <Badge variant="secondary" className="shrink-0">{industries.length} selected</Badge>
+            </div>
+            <div className="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto rounded-md border p-2 sm:grid-cols-2">
+              {Array.from(new Set([...catalog, ...industries])).filter((i) => i.toLowerCase().includes(industryQuery.trim().toLowerCase())).map((i) => (
                 <label key={i} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={industries.includes(i)} onCheckedChange={(c) => setIndustries((p) => c ? [...p, i] : p.filter((x) => x !== i))} />{i}
                 </label>
