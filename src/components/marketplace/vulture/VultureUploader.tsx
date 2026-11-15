@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { invokeWithSession } from "@/lib/invoke-with-session";
+import { getBusinessId } from "@/lib/business-access";
 
 const QUARANTINE_BUCKET = "idia-data-quarantine-prod";
 const ACCEPTED = ".json,.csv,.bin,.lora";
@@ -34,21 +35,26 @@ export default function VultureUploader() {
   const [isBusy, setIsBusy] = useState(false);
   // CJIS-isolated uploads stay in the encrypted ledger only (no analytics copy, no Marketplace bundles).
   const [cjisIsolated, setCjisIsolated] = useState(true);
+  const [companyId, setCompanyId] = useState<string | null>(null);
 
   const loadGatewayState = useCallback(async () => {
     console.info("[BEGIN: Vulture.GatewayState] Reading persisted mesh gateway authorization state.");
     try {
-      const { data, error } = await supabase
-        .from("mesh_gateway_state")
-        .select("is_open")
-        .eq("id", "singleton")
-        .maybeSingle();
-      if (error) {
-        console.error(`[ERROR: Vulture.GatewayState] ${error.message}`);
-        throw error;
-      }
-      setIsOpen(Boolean(data?.is_open));
-      console.info(`[END: Vulture.GatewayState] Gateway is ${data?.is_open ? "OPEN" : "SEALED"}.`);
+      const id = (await getBusinessId()) || null;
+      setCompanyId(id);
+      const [{ data: master, error: mErr }, tenant] = await Promise.all([
+        supabase.from("mesh_gateway_state").select("is_open").eq("id", "singleton").maybeSingle(),
+        id
+          ? supabase.from("business_gateway_state" as any).select("is_open").eq("business_id", id).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (mErr) throw mErr;
+      if (tenant.error) throw tenant.error;
+      // Company gateway defaults open until sealed; the platform master switch can still seal everything.
+      const tenantOpen = (tenant.data as { is_open?: boolean } | null)?.is_open ?? true;
+      const open = Boolean(master?.is_open) && tenantOpen;
+      setIsOpen(open);
+      console.info(`[END: Vulture.GatewayState] Gateway is ${open ? "OPEN" : "SEALED"}.`);
     } catch (err) {
       console.error(
         `[ERROR: Vulture.GatewayState.Stall] ${err instanceof Error ? err.stack : String(err)}`,
@@ -67,10 +73,8 @@ export default function VultureUploader() {
     setIsTransitioning(true);
     const next = !isOpen;
     try {
-      const { error } = await supabase
-        .from("mesh_gateway_state")
-        .update({ is_open: next, updated_by: user?.user_id ?? null })
-        .eq("id", "singleton");
+      if (!companyId) throw new Error("No organization is linked to this account.");
+      const { error } = await supabase.rpc("set_business_gateway" as any, { _business_id: companyId, _open: next });
       if (error) {
         console.error(`[ERROR: Vulture.GatewayToggle] ${error.message}`);
         throw error;
@@ -99,7 +103,7 @@ export default function VultureUploader() {
       );
       toast({
         title: "Gateway unchanged",
-        description: "You may not have clearance to change the gateway state.",
+        description: "Only your organization's Org Admins and Team Leads can change its gateway.",
         variant: "destructive",
       });
     } finally {
