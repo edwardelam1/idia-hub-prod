@@ -108,7 +108,7 @@ export default function EnterpriseBuyerProfile({ businessId, canEdit }: Props) {
               <Badge variant="outline" className="border-success text-success">Signed · v{cdla.version}</Badge>
               <p className="text-muted-foreground">{new Date(cdla.at).toLocaleString()}</p>
               <p>{cdla.title}</p>
-              {cdla.key && <p className="font-mono text-xs break-all text-muted-foreground">IDIA KEY {formatIdiaKey(cdla.key)}</p>}
+              {cdla.key && <p className="font-mono text-xs break-all text-muted-foreground">IDIA KEY {formatIdiaKey(cdla.key).value}</p>}
             </div>
           ) : <Badge variant="outline">Not signed</Badge>}
           {canEdit && (
