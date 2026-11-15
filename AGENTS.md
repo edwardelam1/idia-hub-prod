@@ -33,3 +33,5 @@
 - protocol-api records every call (endpoint template, status, latency, owner — never bodies or keys) to api_metrics, which is owner-scoped by RLS, so the Trading Desk Monitoring tab shows each account only its own traffic. Receipt history uses opaque keyset cursors over (created_at, id) so pages never shift during live writes.
 
 - Multi-pay-center permissions use an audited junction and active Org Admin checks; paid browser calls share a per-transaction source prompt, while a service-only ledger trigger routes company value atomically and leaves personal receipt amounts zero to prevent double credit or debit.
+- Vulture mesh gateway is per business (business_gateway_state, changed only via set_business_gateway by AAL2 Org Admin/Team Lead) and intake requires both the platform master switch and the company switch to be open, so one tenant can never seal another.
+- Company data-license signature fields on businesses are writable only through execute_business_cdla (active Org Admin, records caller's IDIA KEY and title, no personal name) because signatures must not be hand-edited.
