@@ -1141,6 +1141,38 @@ export type Database = {
           },
         ]
       }
+      business_gateway_state: {
+        Row: {
+          business_id: string
+          created_at: string
+          is_open: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          is_open?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_gateway_state_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_health_metrics: {
         Row: {
           business_id: string
@@ -1580,6 +1612,16 @@ export type Database = {
         Row: {
           business_health_score: number | null
           business_type: string
+          buyer_destination: string | null
+          buyer_industries: string[]
+          buyer_latency:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at: string | null
+          cdla_signatory_idia_key: string | null
+          cdla_signatory_title: string | null
+          cdla_signatory_user_id: string | null
+          cdla_version: string | null
           city: string | null
           country: string | null
           created_at: string | null
@@ -1615,6 +1657,16 @@ export type Database = {
         Insert: {
           business_health_score?: number | null
           business_type: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -1650,6 +1702,16 @@ export type Database = {
         Update: {
           business_health_score?: number | null
           business_type?: string
+          buyer_destination?: string | null
+          buyer_industries?: string[]
+          buyer_latency?:
+            | Database["public"]["Enums"]["buyer_latency_type"]
+            | null
+          cdla_accepted_at?: string | null
+          cdla_signatory_idia_key?: string | null
+          cdla_signatory_title?: string | null
+          cdla_signatory_user_id?: string | null
+          cdla_version?: string | null
           city?: string | null
           country?: string | null
           created_at?: string | null
@@ -14007,6 +14069,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      execute_business_cdla: {
+        Args: { _business_id: string; _title: string; _version: string }
+        Returns: string
+      }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }
       generate_pseudonym:
@@ -14557,6 +14623,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_business_gateway: {
+        Args: { _business_id: string; _open: boolean }
+        Returns: boolean
       }
       set_business_service_provisioning: {
         Args: {
