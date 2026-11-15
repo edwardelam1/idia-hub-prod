@@ -7190,6 +7190,7 @@ export type Database = {
       }
       mesh_nodes: {
         Row: {
+          business_id: string | null
           cjis_isolated: boolean
           created_at: string
           expires_at: string
@@ -7210,6 +7211,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7230,6 +7232,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           expires_at?: string
@@ -7249,7 +7252,15 @@ export type Database = {
           token_hash?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mesh_nodes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mesh_telemetry_events: {
         Row: {
@@ -13867,6 +13878,14 @@ export type Database = {
         Returns: number
       }
       can_manage_employee: { Args: { _employee_id: string }; Returns: boolean }
+      can_manage_vulture_nodes: {
+        Args: { _business_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_read_business_mesh_nodes: {
+        Args: { _business_id: string }
+        Returns: boolean
+      }
       charge_service_usage: {
         Args: {
           _description?: string
@@ -14019,6 +14038,13 @@ export type Database = {
         Returns: Json
       }
       get_hub_balance: { Args: { uid: string }; Returns: number }
+      get_my_business_memberships: {
+        Args: never
+        Returns: {
+          business_id: string
+          platform_role: string
+        }[]
+      }
       get_my_pay_centers: { Args: never; Returns: Json }
       get_my_service_access: { Args: never; Returns: Json }
       get_nft_radio_tracks: {
