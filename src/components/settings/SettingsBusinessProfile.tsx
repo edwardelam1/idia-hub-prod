@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getBusinessId } from '@/lib/business-access';
 import TeamManagement from '@/components/teams/TeamManagement';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface BusinessRow {
   id: string;
@@ -19,6 +20,7 @@ interface BusinessRow {
 }
 
 export const SettingsBusinessProfile = () => {
+  const { isAdminRole } = useAuth();
   const [businessId, setBusinessId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,7 +50,7 @@ export const SettingsBusinessProfile = () => {
   }, []);
 
   const handleSave = async () => {
-    if (!businessId) return;
+    if (!businessId || !isAdminRole) return;
     setSaving(true);
     const { error } = await supabase
       .from('businesses')
@@ -89,7 +91,7 @@ export const SettingsBusinessProfile = () => {
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <fieldset disabled={!isAdminRole} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-xs uppercase tracking-wider text-muted-foreground">Company Name</Label>
                   <Input value={form.name ?? ''} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -117,11 +119,11 @@ export const SettingsBusinessProfile = () => {
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   />
                 </div>
-              </div>
-              <Button onClick={handleSave} size="sm" disabled={saving}>
+              </fieldset>
+              {isAdminRole && <Button onClick={handleSave} size="sm" disabled={saving}>
                 {saving && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
                 Save Changes
-              </Button>
+              </Button>}
             </>
           )}
         </CardContent>
