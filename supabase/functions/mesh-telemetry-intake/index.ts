@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     let nodeId: string, tenantId: string | null, nodeRowId: string | null = null, legacyKeyId: string | null = null;
     let nodeCjis = false;
     const { data: node, error: nodeErr } = await supabase
-      .from("mesh_nodes").select("id, node_id, tenant_id, status, ip_allowlist, cjis_isolated, expires_at")
+      .from("mesh_nodes").select("id, node_id, tenant_id, business_id, status, ip_allowlist, cjis_isolated, expires_at")
       .eq("token_hash", presentedHash).maybeSingle();
     if (nodeErr) {
       console.error(`[VULTURE_INTAKE_ABORTED][Trace: ${traceId}] Node lookup error: ${nodeErr.message}`);
@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
       return json({ error: "Node is not attached to an organization.", trace_id: traceId }, 403);
     }
     const access = await resolveServiceAccess(supabase, tenantId, "vulture", `Vulture.Mesh.${traceId}`);
-    if (!access.allowed) {
+    if (!access.allowed || (node?.business_id && access.businessId !== node.business_id)) {
       console.error(`[VULTURE_INTAKE_ABORTED][Trace: ${traceId}] The Vulture is not provisioned for tenant ${tenantId}.`);
       return json({ error: "The Vulture is not provisioned for this organization.", trace_id: traceId }, 403);
     }

@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { getBusinessId } from "@/lib/business-access";
 
 interface MeshKey {
   id: string;
@@ -49,6 +50,7 @@ export default function MeshNodeIntegration() {
   const [cjisNode, setCjisNode] = useState(true);
   const [editing, setEditing] = useState<MeshKey | null>(null);
   const [editIps, setEditIps] = useState("");
+  const [businessId, setBusinessId] = useState<string | null>(null);
 
   // All node traffic goes through the FIPS 140-3 AWS API Gateway proxy.
   const endpoint = useMemo(() => MESH_INTAKE_URL, []);
@@ -86,10 +88,15 @@ export default function MeshNodeIntegration() {
     console.info("[BEGIN: Mesh.KeyList] Listing mesh node credentials.");
     setIsLoadingKeys(true);
     try {
-      const { data, error } = await (supabase as any)
+      const companyId = await getBusinessId();
+      setBusinessId(companyId || null);
+      let query = supabase
         .from("mesh_nodes")
         .select("id,node_id,label,ip_allowlist,key_prefix,status,created_at,last_used_at,expires_at,cjis_isolated,revoked_at")
         .order("created_at", { ascending: false });
+      if (companyId) query = query.eq("business_id", companyId);
+      else query = query.is("business_id", null);
+      const { data, error } = await query;
       if (error) throw error;
       setKeys((data ?? []) as MeshKey[]);
       console.info(`[END: Mesh.KeyList] ${data?.length ?? 0} nodes returned.`);
@@ -110,7 +117,7 @@ export default function MeshNodeIntegration() {
     try {
       const name = keyName.trim() || "Mesh Node Key";
       const ip_allowlist = ipList.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean);
-      const { data, error } = await invokeWithSession("mesh-nodes", { action: "create", label: name, ip_allowlist, cjis_isolated: cjisNode });
+      const { data, error } = await invokeWithSession("mesh-nodes", { action: "create", ...(businessId ? { business_id: businessId } : {}), label: name, ip_allowlist, cjis_isolated: cjisNode });
       if (error) throw error;
       setIssuedKey(data.key as string);
       setIssuedKeyName(name);
