@@ -5,6 +5,7 @@ import { SECTOR_VALUES } from "../_shared/sectorValues.ts";
 import { calculateDatasetRelevance, resolveCanonicalCategory } from "../_shared/buyer-affinity.ts";
 
 import { corsFor, resolveCaller, denied } from "../_shared/edge-guard.ts";
+import { measurementManifest, verifyMeasurementPage } from '../_shared/bundle-measurements.ts';
 
 // NOTE: The previous EdgeRuntime.waitUntil + functions.invoke handoff still
 // succumbed to the TCP RST cascade on parent-isolate teardown. We now use a
@@ -197,7 +198,7 @@ Deno.serve(async (req) => {
   let consumedReceipt: string[] = [];
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey =
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
@@ -211,7 +212,7 @@ Deno.serve(async (req) => {
 
     // Strict payload parsing
     const body = await req.json();
-    console.info("[DEBUG: SynapseController.IncomingPayload]", JSON.stringify(body));
+    console.info('[SynapseController.IncomingPayload] request parsed');
 
     const {
       user_id,
@@ -249,6 +250,19 @@ Deno.serve(async (req) => {
     if (intent_type === 'MARKETPLACE_BUNDLE_ACCESS' && verifiedHashes.length !== new Set(aca_record_ids).size) {
       throw new Error('Bundle inventory could not be fully verified. No credits were charged.');
     }
+    let manifest: ReturnType<typeof measurementManifest> | undefined;
+    if (body.measurement_manifest !== undefined) {
+      if (intent_type !== 'MARKETPLACE_BUNDLE_ACCESS' || (caller.kind !== 'service' && caller.kind !== 'internal')) return denied(req, 403);
+      manifest = measurementManifest(body.measurement_manifest);
+      if (manifest.records.length !== metadata.advertised_record_count) throw new Error('Rejected: Catalog count differs from measurement inventory.');
+      for (let offset = 0; offset < manifest.records.length; offset += 200) {
+        const expected = manifest.records.slice(offset, offset + 200);
+        const { data: actual, error } = await adminClient.from(manifest.source).select('id,aca_hash_key').in('id', expected.map(row => row.id));
+        if (error) throw error;
+        verifyMeasurementPage(expected, actual ?? [], verifiedHashes);
+      }
+    }
+    const consumedCount = manifest?.records.length ?? verifiedHashes.length;
 
     // 2. DYNAMIC PRICING CALL
     const dynamicFee = await calculateDynamicFee(
@@ -257,7 +271,7 @@ Deno.serve(async (req) => {
       sub_module_id,
       body?.jurisdiction ?? "USA",
       body?.cadence ?? "BATCH",
-      verifiedHashes.length,
+      consumedCount,
       intent_type,
     );
     const { sectorLabel, buyerWeight, recordFactor } = dynamicFee;
@@ -281,7 +295,7 @@ Deno.serve(async (req) => {
 
     // 3. CRYPTOGRAPHIC TOKEN GENERATION
     const timestamp = new Date().toISOString();
-    const sortedIds = [...verifiedHashes].sort();
+    const sortedIds = manifest ? manifest.records.map(row => JSON.stringify([manifest.source, row.id, row.aca_hash_key])).sort() : [...verifiedHashes].sort();
     const batchChecksum = await sha256(sortedIds.join("|"));
     const liabilityTokenHash = await sha256(`${client_id}|${timestamp}|${batchChecksum}`);
     const digiRampAnchorId = "0x" + (await sha256(`${liabilityTokenHash}|${timestamp}`));
@@ -304,7 +318,7 @@ Deno.serve(async (req) => {
             buyer_weight: buyerWeight,
             sector_label: sectorLabel,
             record_factor: recordFactor,
-            consumed_record_count: verifiedHashes.length,
+            consumed_record_count: consumedCount,
           },
         })
         .select("id")
@@ -321,15 +335,16 @@ Deno.serve(async (req) => {
           country_of_origin,
           digiramp_anchor_id: digiRampAnchorId,
           egress_type: intent_type,
-          data_points_count: verifiedHashes.length,
+          data_points_count: consumedCount,
           metadata: {
             ...metadata,
+            ...(manifest ? { measurement_manifest: manifest } : {}),
             ...companyMetadata,
             sectorLabel,
             sector_label: sectorLabel,
             buyer_weight: buyerWeight,
             record_factor: recordFactor,
-            consumed_record_count: verifiedHashes.length,
+            consumed_record_count: consumedCount,
           },
         })
         .select("id")
@@ -432,7 +447,7 @@ Deno.serve(async (req) => {
           settlement_status: handoffAccepted ? "queued" : "stalled",
         },
         status: handoffAccepted ? "completed" : "stalled",
-        records_consumed: verifiedHashes.length,
+        records_consumed: consumedCount,
         synapse_credit_cost: feeCR,
         egress_log_id: egressResult.data.id,
         synapse_ledger_entry_id: ledgerResult.data.id,
@@ -459,6 +474,7 @@ Deno.serve(async (req) => {
         digiramp_anchor_id: digiRampAnchorId,
         synapse_ledger_entry_id: ledgerResult.data.id,
         consumed_records: consumedReceipt,
+        consumed_record_count: consumedCount,
         settlement_status: "queued",
       }),
       {
