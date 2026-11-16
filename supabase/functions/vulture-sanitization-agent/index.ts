@@ -7,7 +7,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isCjisUploadPath, isPiiKey } from "../_shared/vulture-cjis.ts";
-import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
+import { resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
+import { uploadPayment, vultureBalance } from "../_shared/vulture-billing.ts";
+import { tokenAssuranceLevel } from "../_shared/vulture-cjis.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -129,6 +131,7 @@ Deno.serve(async (req) => {
         return respond({ error: "Not authorized for this object." }, 403);
       }
       owner = u.user.id;
+      if (tokenAssuranceLevel(token) !== "aal2") return respond({ error: "Authenticator verification required." }, 403);
       console.info("[END: Vulture.WebhookAuth] caller=owner");
     }
     cjis = isCjisUploadPath(fileName);
@@ -157,8 +160,9 @@ Deno.serve(async (req) => {
       });
       return respond({ error: "The Vulture is not provisioned for your organization." }, 403);
     }
+    const payment = uploadPayment(fileName);
     if (access.rate > 0) {
-      const balance = await availableCredits(supabase, owner, "Vulture.Upload");
+      const balance = await vultureBalance(supabase, owner, access.businessId, payment);
       if (balance < access.rate) {
         const shortfall = round4(access.rate - balance);
         await supabase.from("vulture_provenance_ledger").insert({
@@ -219,6 +223,9 @@ Deno.serve(async (req) => {
       trace_id: crypto.randomUUID(),
       node_id: "upload",
       tenant_id: owner,
+      business_id: access.businessId,
+      billing_source: payment.source,
+      pay_center_id: payment.payCenterId,
       source: "upload",
       original_file_name: fileName,
       raw_hash: originalHash,
@@ -229,6 +236,7 @@ Deno.serve(async (req) => {
       status: "staged_for_notarization",
     }).select("id").single();
     if (stageErr) {
+      if (stageErr.message.includes("INSUFFICIENT_CREDITS")) return respond({ error: "Not enough Synapse Credits.", code: "INSUFFICIENT_CREDITS" }, 402);
       if ((stageErr as any).code === "23505") {
         console.info("[END: Vulture.StagingLedgerCommit] concurrent dispatch already claimed this object");
         return respond({ ok: true, duplicate: true, records: tagged.length, originalHash, sanitizedHash, cjis_isolated: cjis });
@@ -238,10 +246,7 @@ Deno.serve(async (req) => {
     console.info("[END: Vulture.StagingLedgerCommit]");
 
     // One charge per committed batch at the organization's rate; keyed to the ledger row so retries never double-bill.
-    const billing = await chargeServiceUsage(supabase, {
-      userId: owner, service: "vulture", units: 1, reference: `vulture:${ledgerRow.id}`,
-      description: `The Vulture upload batch (${tagged.length} records) [${access.rate} CR]`,
-    }, "Vulture.Upload");
+    const billing = { status: access.rate > 0 ? "charged" : "no_charge", amount: access.rate };
 
     // ---- Analytics fan-out (never for CJIS data) ----
     if (cjis) {
