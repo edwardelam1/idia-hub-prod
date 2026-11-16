@@ -12207,12 +12207,15 @@ export type Database = {
         Row: {
           anchored_at: string | null
           batch_id: string | null
+          billing_source: string
+          business_id: string | null
           cjis_isolated: boolean
           created_at: string
           id: string
           merkle_leaf_index: number | null
           node_id: string
           original_file_name: string | null
+          pay_center_id: string | null
           payload: Json | null
           payload_ciphertext: string | null
           raw_hash: string
@@ -12227,12 +12230,15 @@ export type Database = {
         Insert: {
           anchored_at?: string | null
           batch_id?: string | null
+          billing_source?: string
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           id?: string
           merkle_leaf_index?: number | null
           node_id: string
           original_file_name?: string | null
+          pay_center_id?: string | null
           payload?: Json | null
           payload_ciphertext?: string | null
           raw_hash: string
@@ -12247,12 +12253,15 @@ export type Database = {
         Update: {
           anchored_at?: string | null
           batch_id?: string | null
+          billing_source?: string
+          business_id?: string | null
           cjis_isolated?: boolean
           created_at?: string
           id?: string
           merkle_leaf_index?: number | null
           node_id?: string
           original_file_name?: string | null
+          pay_center_id?: string | null
           payload?: Json | null
           payload_ciphertext?: string | null
           raw_hash?: string
@@ -12264,7 +12273,22 @@ export type Database = {
           trace_id?: string
           tx_hash?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vulture_ledger_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vulture_ledger_pay_center_id_fkey"
+            columns: ["pay_center_id"]
+            isOneToOne: false
+            referencedRelation: "business_pay_centers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vulture_notarization_batches: {
         Row: {
@@ -15150,6 +15174,15 @@ export type Database = {
       vulture_read_payload: {
         Args: { _id: string; _kind: string }
         Returns: Json
+      }
+      vulture_wallet_balance: {
+        Args: {
+          _business_id: string
+          _pay_center_id?: string
+          _source: string
+          _user_id: string
+        }
+        Returns: number
       }
     }
     Enums: {
