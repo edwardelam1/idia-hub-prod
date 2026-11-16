@@ -18,4 +18,10 @@ describe("Vulture wallet attribution", () => {
   test("server authorization failure never becomes a balance", async () => {
     await expect(vultureBalance({ rpc: async () => ({ error: { message: "NOT_AUTHORIZED_FOR_PAY_CENTER" } }) }, "owner", "business", { source: "pay_center", payCenterId: "department" })).rejects.toThrow("NOT_AUTHORIZED_FOR_PAY_CENTER");
   });
+  test("department authorization uses the exact business, user and spend source", async () => {
+    let received: unknown;
+    const balance = await vultureBalance({ rpc: async (name: string, args: unknown) => { received = { name, args }; return { data: 50, error: null }; } }, "employee", "company", { source: "pay_center", payCenterId: "department" });
+    expect(received).toEqual({ name: "vulture_wallet_balance", args: { _user_id: "employee", _business_id: "company", _source: "pay_center", _pay_center_id: "department" } });
+    expect(balance).toBe(50);
+  });
 });
