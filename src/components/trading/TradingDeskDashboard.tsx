@@ -16,6 +16,7 @@ import { MCPConfigurator } from "./MCPConfigurator";
 import { MCPLiveTelemetry } from "./MCPLiveTelemetry";
 import { SovereignVault } from "@/components/knowledge/SovereignVault";
 import { TradingOverview } from "./TradingOverview";
+import ProtocolWebhooks from "./ProtocolWebhooks";
 
 export const TradingDeskDashboard = () => {
   const stripRef = useRef<HTMLDivElement>(null);
@@ -88,6 +89,7 @@ export const TradingDeskDashboard = () => {
         {/* API Keys Tab */}
         <TabsContent value="keys">
           <APIKeyManagement />
+          <ProtocolWebhooks />
         </TabsContent>
 
         {/* Endpoints Tab */}

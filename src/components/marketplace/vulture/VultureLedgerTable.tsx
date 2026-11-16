@@ -3,9 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Fingerprint, ShieldCheck, AlertTriangle, Activity, Eye } from "lucide-react";
+import { Loader2, Fingerprint, ShieldCheck, AlertTriangle, Activity, Eye, Download } from "lucide-react";
 import { readVulturePayload, useVultureLedger, type VultureLedgerRow } from "@/hooks/useVultureLedger";
 import { SovereignWrapper } from "@/components/sovereign/SovereignWrapper";
+import { supabase } from "@/integrations/supabase/client";
+import { receiptExport } from "@/lib/receipt-export";
+import { toast } from "sonner";
 
 const statusConfig = (status: string) => {
   switch (status) {
@@ -39,6 +42,20 @@ export default function VultureLedgerTable() {
   const [inspecting, setInspecting] = useState<VultureLedgerRow | null>(null);
   const [payload, setPayload] = useState<string | null>(null);
   const [payloadError, setPayloadError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const exportReceipts = async (format: "csv" | "ndjson") => {
+    setExporting(true);
+    try {
+      const ids = rows.filter((row) => row.kind === "ledger").map((row) => row.id);
+      const { data, error } = await supabase.rpc("export_vulture_receipts", { _ids: ids });
+      if (error) throw error;
+      const content = receiptExport(data as Record<string, unknown>[], format);
+      const url = URL.createObjectURL(new Blob([content], { type: format === "csv" ? "text/csv" : "application/x-ndjson" }));
+      const link = document.createElement("a"); link.href = url; link.download = `vulture-receipts.${format}`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Receipt export unavailable."); }
+    finally { setExporting(false); }
+  };
 
   const inspect = async (r: VultureLedgerRow) => {
     setInspecting(r);
@@ -60,15 +77,16 @@ export default function VultureLedgerTable() {
 
   return (
     <SovereignWrapper id="vulture.provenance.ledger">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2F2F7] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-3 py-3">
         <div className="flex items-center gap-2">
           <Fingerprint className="h-5 w-5 text-[#007AFF]" />
-          <h3 className="text-sm font-bold text-[#1D1D1F] uppercase tracking-widest">Immutable Provenance Ledger</h3>
+          <h3 className="text-sm font-bold text-foreground">Immutable Provenance Ledger</h3>
         </div>
         <Badge variant="outline" className="bg-[#FBFBFD] text-[#86868B] border-[#E5E5EA] font-mono text-[10px]">
           {rows.length} EVENTS SYNCED
         </Badge>
       </div>
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2"><span className="text-xs text-muted-foreground">Receipt metadata</span>{(["csv", "ndjson"] as const).map((format) => <Button key={format} variant="outline" size="sm" disabled={loading || exporting || !rows.some((row) => row.kind === "ledger")} onClick={() => void exportReceipts(format)} className="gap-1"><Download className="h-3 w-3" />{format.toUpperCase()}</Button>)}</div>
 
       <CardContent className="p-0 bg-[#FBFBFD]">
         {loading ? (
