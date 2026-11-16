@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Repeated-ACA inventory correction
-- [ ] Distinguish measurement row identity from shared ACA provenance in purchase receipts and report reads.
-- [ ] Verify exact source rows and complete ACA lineage before charging; preserve historical receipts.
-- [ ] Test the real 289-measurement/two-ACA case and deploy corrections.
+- [x] Distinguish measurement row identity from shared ACA provenance in purchase receipts and report reads; viewer pins exact row IDs.
+- [x] Verify exact source rows and complete ACA lineage before charging; preserve historical receipts and show actionable purchase errors without navigation on total failure.
+- [x] Real database check confirms 289 distinct measurements share one ACA reference, all verified; 60 tests passed, three functions deployed, unauthorized requests remain 401, compilation clean.
+- [ ] Signed-in purchase/readback — external unmanaged Supabase supplies no test session; public browser checks show no runtime errors or overflow but cannot exercise the paid flow.
 
 ## Exact bundle inventory and contributor reporting
 - [x] Bound full and selected-stream purchases to catalog counts; reject missing or partially verified inventory before billing. Historical receipts remain unchanged.
