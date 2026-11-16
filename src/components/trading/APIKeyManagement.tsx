@@ -25,7 +25,6 @@ interface APIKeyRecord {
   user_id: string; // FIXED SCHEMA MAPPING
   name: string;
   key_prefix: string;
-  key_hash: string;
   environment: string;
   status: "active" | "revoked";
   created_at: string;
@@ -35,7 +34,8 @@ interface APIKeyRecord {
 function generateApiKey(): string {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
   let key = "idia_";
-  for (let i = 0; i < 32; i++) key += chars[Math.floor(Math.random() * chars.length)];
+  const bytes = crypto.getRandomValues(new Uint8Array(48));
+  for (const byte of bytes) key += chars[byte % chars.length];
   return key;
 }
 
@@ -69,7 +69,8 @@ export const APIKeyManagement = () => {
       }
       const { data, error } = await supabase
         .from("api_keys")
-        .select("*")
+        .select("id,user_id,name,key_prefix,environment,status,created_at,last_used_at")
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
         
       if (error) {
@@ -91,7 +92,7 @@ export const APIKeyManagement = () => {
       
       const fullKey = generateApiKey();
       const keyHash = await hashKey(fullKey);
-      const keyPrefix = fullKey.slice(0, 13);
+      const keyPrefix = fullKey.slice(0, 8);
 
       console.log(`[APIKeyManagement][createKey] INFO: Hashing complete. Injecting prefix ${keyPrefix} into ledger.`);
 

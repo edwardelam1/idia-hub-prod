@@ -3,11 +3,12 @@
 ## Enterprise Marketplace production readiness (in order)
 - [x] Foundation: active employee business roles independent of subscriptions; employee-based service provisioning; company-scoped Vulture node management with preserved creator attribution. Twenty regression tests pass; deployed unauthorized create/intake return 401; build passes.
 - [x] Enterprise profile and tenant airlock (unprovisioned services stay hidden): company agreement, buyer requirements, wallet summary, MFA onboarding and organization-isolated gateway controls. Preserve hidden unprovisioned services and zero-PII identity rules.
-- [ ] Company-attributed Vulture billing: atomic intake and company/pay-center charges on both upload and node paths.
-- [ ] Credential workspace: Protocol API webhook controls alongside existing keys.
-- [ ] Receipt-backed exports: audited provenance downloads; payload cleanroom exports require the existing Liability Shield egress and verified source lineage.
+- [x] Company-attributed Vulture billing: receipt insert and configured-rate charge are atomic; uploads preserve Personal/Pay Center selection across storage-trigger dispatch; automated nodes use the company reserve with active employee spending authority. Deployed both intake functions; invalid credentials return 401.
+- [x] Credential workspace: owner-scoped API key reads, cryptographic generation, and canonical Protocol API register/list/test/disable webhook controls with in-memory credentials.
+- [x] Receipt metadata exports: owner/AAL2-scoped audited CSV/NDJSON downloads; anchor details appear only for genuinely anchored Base receipts.
+- [ ] Payload cleanroom exports — blocked on verified business source lineage; must retain the existing paid Liability Shield egress and not infer an export license from intake receipts.
 - [ ] Signed-in enterprise/Vulture acceptance checks — external unmanaged authentication currently supplies no test session.
-- [ ] Review 150 pre-existing Supabase security findings separately before launch; these foundation migrations introduce no remaining findings.
+- [ ] Review 153 pre-existing Supabase security findings separately before launch; the receipt export RPC also has an intentional signed-in SECURITY DEFINER advisory (owner/AAL2 checks and auditing are enforced).
 
 ## Multi-pay-center wallets
 - [x] Multi-department assignments and audited buying/spending permissions.
