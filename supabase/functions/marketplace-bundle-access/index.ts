@@ -2,6 +2,7 @@
 // Mirrors Best Friend AI's receipt transmission pattern.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { priceSelection } from "../_shared/stream-pricing.ts";
+import { bundleChargeContract } from "../_shared/bundle-charge.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -163,11 +164,12 @@ Deno.serve(async (req) => {
 
     // Hand off to synapse-controller — same contract Best Friend AI uses.
     console.info("[BEGIN: MarketplaceBundleAccess.SynapseHandoff]");
+    const chargeContract = bundleChargeContract(selection.price);
     const synapseRes = await fetch(`${SUPABASE_URL}/functions/v1/synapse-controller`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: authHeader,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
         apikey: SUPABASE_PUBLISHABLE_KEY,
       },
       body: JSON.stringify({
@@ -175,6 +177,7 @@ Deno.serve(async (req) => {
         pay_center_id: body.pay_center_id,
         client_id: "IDIA_HUB_MARKETPLACE",
         intent_type: "MARKETPLACE_BUNDLE_ACCESS",
+        ...chargeContract,
         sub_module_id: bundle.category ?? "general",
         aca_record_ids: acaRecordIds,
         metadata: {

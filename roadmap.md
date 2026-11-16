@@ -1,5 +1,11 @@
 # Roadmap
 
+## My Reports spreadsheet and bundle charges
+- [ ] Charge verified catalog prices through trusted server handoff; retain historical ledger entries.
+- [ ] Read durable owner-scoped reports with receipt-specific measurements.
+- [ ] Build mobile-first sorting, layered filters, column controls, pagination and provenance.
+- [ ] Test reporting and charging; licensed payload exports remain gated by Liability Shield.
+
 ## Enterprise Marketplace production readiness (in order)
 - [x] Foundation: active employee business roles independent of subscriptions; employee-based service provisioning; company-scoped Vulture node management with preserved creator attribution. Twenty regression tests pass; deployed unauthorized create/intake return 401; build passes.
 - [x] Enterprise profile and tenant airlock (unprovisioned services stay hidden): company agreement, buyer requirements, wallet summary, MFA onboarding and organization-isolated gateway controls. Preserve hidden unprovisioned services and zero-PII identity rules.

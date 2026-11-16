@@ -1,5 +1,7 @@
 # Architecture decisions
 
+- My Reports reads owner-scoped durable receipts and measurement-only pages by exact receipt, never local history; payload downloads retain the Liability Shield boundary. Bundle pricing passes server-resolved catalog fees through trusted controller handoff so browser fees cannot override charges.
+
 - Declare authentication and credit React contexts in separate non-component modules so hot reload cannot replace context identity independently of mounted providers; missing-provider hooks must still fail closed.
 
 - Business navigation derives from active employee memberships, never subscription tiers or platform operator roles; tenant lookup fails closed instead of selecting an arbitrary or demo business.
