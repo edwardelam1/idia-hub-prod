@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Fuel, Boxes, Terminal, Bird, ScanFace, ChartNoAxesCombined, Bot } from "lucide-react";
 
-export const DEV_DOCS_BASE = "https://idiadata.com/hub/developers";
+export const DEV_DOCS_BASE = "https://thebigidia.com/hub/developers";
 
 export interface HowToGuide {
   slug: string;
