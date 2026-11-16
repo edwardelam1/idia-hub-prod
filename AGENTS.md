@@ -2,6 +2,7 @@
 
 - My Reports reads owner-scoped durable receipts and measurement-only pages by exact receipt, never local history; payload downloads retain the Liability Shield boundary. Bundle pricing passes server-resolved catalog fees through trusted controller handoff so browser fees cannot override charges.
 - Bundle purchases enforce catalog inventory ceilings before billing; subject labels use receipt-scoped keyed hashes of canonical ACA owners, never source identity fallbacks, so attribution cannot leak or imply unsupported demographics.
+- Bundle receipts pin exact staging row IDs in a trusted, controller-verified measurement manifest; ACA hashes remain distinct provenance references because many legitimate measurements share one reference.
 
 - Declare authentication and credit React contexts in separate non-component modules so hot reload cannot replace context identity independently of mounted providers; missing-provider hooks must still fail closed.
 

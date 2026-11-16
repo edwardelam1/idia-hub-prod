@@ -6,9 +6,10 @@ import { bundleChargeContract } from "../_shared/bundle-charge.ts";
 import { boundedPage, purchaseRecordCount, requireExactInventory } from "../_shared/bundle-inventory.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { measurementManifest, type MeasurementRef } from '../_shared/bundle-measurements.ts';
 
 const Input = z.object({ bundle_id: z.string().uuid(), quantity: z.literal(1).default(1),
-  streams: z.array(z.string().min(1).max(128)).max(100).optional(), pay_center_id: z.string().uuid().nullish() });
+  streams: z.array(z.string().min(1).max(128)).max(100).nullish(), pay_center_id: z.string().uuid().nullish() });
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? '';
 const SUPABASE_PUBLISHABLE_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -112,6 +113,8 @@ Deno.serve(async (req) => {
       : Array.isArray(dj.records)
         ? dj.records.map((r: any) => r?.aca_hash_key ?? r?.id).filter(Boolean)
         : [];
+    const measurementRows: MeasurementRef[] = [];
+    let measurementSource = '';
 
     {
       const root = String(bundle.category ?? "").split(".")[0];
@@ -130,8 +133,9 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      measurementSource = src.table;
 
-      let query = admin.from(src.table).select("aca_hash_key").not('aca_hash_key', 'is', null).order('id');
+      let query = admin.from(src.table).select("id,aca_hash_key").not('aca_hash_key', 'is', null).neq('aca_hash_key', '').order('id');
       const windowStart = (bundle as any).window_start as string | null;
       const windowEnd = (bundle as any).window_end as string | null;
       if (windowStart && !windowStart.startsWith("-infinity")) query = query.gte(src.timeColumn, windowStart);
@@ -147,27 +151,29 @@ Deno.serve(async (req) => {
       if (embeddedIds.length) query = query.in('aca_hash_key', embeddedIds);
 
       let offset = 0;
-      while (acaRecordIds.length < targetCount) {
+      while (measurementRows.length < targetCount) {
         console.info('[PHASE_START: MarketplaceBundleAccess.LineagePage] offset=' + offset);
         const [start, end] = boundedPage(offset, targetCount);
         const { data: lineageRows, error: lineageErr } = await query.range(start, end);
         if (lineageErr) throw lineageErr;
-        acaRecordIds.push(...(lineageRows ?? []).map((r: any) => r.aca_hash_key).filter(Boolean));
+        measurementRows.push(...(lineageRows ?? []) as MeasurementRef[]);
         console.info('[PHASE_END: MarketplaceBundleAccess.LineagePage]');
         if ((lineageRows ?? []).length < end - start + 1) break;
         offset = end + 1;
       }
       console.info(
-        `[PHASE_END: MarketplaceBundleAccess.Lineage] table=${src.table} streams=${lineageStreams.length} records=${acaRecordIds.length}`,
+        `[PHASE_END: MarketplaceBundleAccess.Lineage] table=${src.table} streams=${lineageStreams.length} records=${measurementRows.length}`,
       );
     }
 
-    try { acaRecordIds = requireExactInventory(acaRecordIds, targetCount); }
+    try { requireExactInventory(measurementRows.map(row => row.id), targetCount); }
     catch (error) {
       return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Inventory unavailable.' }), {
         status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    const manifest = measurementManifest({ source: measurementSource, records: measurementRows });
+    acaRecordIds = [...new Set(manifest.records.map(row => row.aca_hash_key))];
 
     if (acaRecordIds.length === 0) {
       console.info("[PHASE_END: MarketplaceBundleAccess.Lineage] empty after resolution");
@@ -193,6 +199,7 @@ Deno.serve(async (req) => {
         client_id: "IDIA_HUB_MARKETPLACE",
         intent_type: "MARKETPLACE_BUNDLE_ACCESS",
         ...chargeContract,
+        measurement_manifest: manifest,
         sub_module_id: bundle.category ?? "general",
         aca_record_ids: acaRecordIds,
         metadata: {
@@ -231,6 +238,7 @@ Deno.serve(async (req) => {
         egress_log_id: synapsePayload.egress_log_id,
         synapse_ledger_entry_id: synapsePayload.synapse_ledger_entry_id,
         consumed_records: synapsePayload.consumed_records,
+        consumed_record_count: synapsePayload.consumed_record_count,
         streams: selection.streams,
         quoted_price_cr: selection.price,
       }),

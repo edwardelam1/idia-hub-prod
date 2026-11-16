@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { publicRecord, receiptMatches, SAFE_SOURCE_COLUMNS } from '../_shared/bundle-records.ts';
 import { subjectLabel } from '../_shared/bundle-subjects.ts';
+import { measurementManifest } from '../_shared/bundle-measurements.ts';
 
 const Input = z.object({
   bundle_id: z.string().uuid().optional(), purchase_id: z.string().uuid().optional(),
@@ -53,15 +54,19 @@ Deno.serve(async req => {
     if (input.metadata_only) return respond({ bundle: safeBundle });
     if (!authorized) return respond({ error: 'Purchase this dataset before viewing its records.' }, 403);
     const hashes: string[] = receipt.aca_record_references ?? [];
-    const page = hashes.slice(input.offset, input.offset + 200);
+    const manifest = receipt.metadata?.measurement_manifest ? measurementManifest(receipt.metadata.measurement_manifest) : undefined;
+    const measurementPage = manifest?.records.slice(input.offset, input.offset + 200);
+    const page = measurementPage ? [...new Set(measurementPage.map(row => row.aca_hash_key))] : hashes.slice(input.offset, input.offset + 200);
     const root = String(bundle.category).split('.')[0];
-    const source = root === 'health' ? 'staged_health_data' : root === 'lifestyle' ? 'staged_lifestyle_data'
-      : root === 'ford' || root === 'vehicle' ? 'staged_ford_data' : null;
+    const source = manifest?.source ?? (root === 'health' ? 'staged_health_data' : root === 'lifestyle' ? 'staged_lifestyle_data'
+      : root === 'ford' || root === 'vehicle' ? 'staged_ford_data' : null);
     if (!source) return respond({ error: 'This source does not yet provide a safe measurement-only viewer.' }, 422);
     console.info('[PHASE_START: Marketplace.BundleRead.Measurements]');
     // ACA hash is used only internally to preserve receipt order and resolve canonical ownership.
-    const columns = ['aca_hash_key', ...SAFE_SOURCE_COLUMNS[source]];
-    const { data: rows, error: recordsError } = page.length ? await admin.from(source).select(columns.join(',')).in('aca_hash_key', page).order('id') : { data: [], error: null };
+    const columns = ['id', 'aca_hash_key', ...SAFE_SOURCE_COLUMNS[source]];
+    let rowQuery = admin.from(source).select(columns.join(','));
+    rowQuery = measurementPage ? rowQuery.in('id', measurementPage.map(row => row.id)) : rowQuery.in('aca_hash_key', page);
+    const { data: rows, error: recordsError } = page.length ? await rowQuery.order('id') : { data: [], error: null };
     if (recordsError) throw recordsError;
     const { data: owners, error: ownerError } = page.length ? await admin.from('user_aca_records')
       .select('aca_hash_key,platform_guid').in('aca_hash_key', page) : { data: [], error: null };
@@ -71,15 +76,18 @@ Deno.serve(async req => {
       const previous = ownerByHash.get(owner.aca_hash_key);
       ownerByHash.set(owner.aca_hash_key, previous !== undefined && previous !== owner.platform_guid ? null : owner.platform_guid);
     }
-    const rowsByHash = new Map((rows ?? []).map((row: any) => [row.aca_hash_key, row]));
-    const records = (await Promise.all(page.map(async (hash, index) => {
-      const row = rowsByHash.get(hash);
-      if (!row) return null;
+    const rowsByKey = new Map((rows ?? []).map((row: any) => [measurementPage ? row.id : row.aca_hash_key, row]));
+    const references = measurementPage ?? page.map(hash => ({ id: hash, aca_hash_key: hash }));
+    const records = (await Promise.all(references.map(async (reference, index) => {
+      const hash = reference.aca_hash_key;
+      const row = rowsByKey.get(reference.id) as Record<string, unknown> | undefined;
+      if (!row || row.aca_hash_key !== hash) return null;
       return { ...publicRecord(row as Record<string, unknown>, input.offset + index),
         subject_id: await subjectLabel(receipt.id, ownerByHash.get(hash), serviceKey) };
     }))).filter(record => record !== null);
     console.info('[PHASE_END: Marketplace.BundleRead.Measurements] count=' + records.length);
-    return respond({ bundle: safeBundle, records, has_more: input.offset + page.length < hashes.length, next_offset: input.offset + page.length });
+    const nextOffset = input.offset + references.length;
+    return respond({ bundle: safeBundle, records, has_more: nextOffset < (manifest?.records.length ?? hashes.length), next_offset: nextOffset });
   } catch (error) {
     console.error('[PHASE_ERROR: Marketplace.BundleRead]', error, error instanceof Error ? error.stack : '');
     return respond({ error: 'Unable to retrieve the purchased dataset.' }, 500);

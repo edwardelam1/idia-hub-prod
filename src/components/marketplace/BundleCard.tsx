@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useSynapseCredits } from '@/contexts/SynapseCreditsContext';
 import { getFreshness, relativeTime, windowLabel, windowShort } from '@/lib/bundle-freshness';
 import { friendlyLabel } from '@/lib/bundle-presentation';
+import { edgeErrorMessage } from '@/lib/edge-error';
 
 interface BundleCardProps {
   bundle: any;
@@ -64,7 +65,7 @@ const BundleCard = ({ bundle, userCredits, onAddToCart, isExpanded, onToggle }: 
       await refreshBalance();
       navigate(`/data-viewer/${data.bundle_id}?receipt=${encodeURIComponent(data.egress_log_id)}`);
     } catch (err: any) {
-      toast.error(`Access denied: ${err?.message ?? 'Unknown error'}`);
+      toast.error(await edgeErrorMessage(err, 'Dataset access could not be completed.'));
     } finally {
       setIsAccessing(false);
     }
