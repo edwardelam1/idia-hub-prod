@@ -3,6 +3,8 @@ import { boundedPage, purchaseRecordCount, requireExactInventory } from '../supa
 import { subjectLabel } from '../supabase/functions/_shared/bundle-subjects';
 import { publicRecord } from '../supabase/functions/_shared/bundle-records';
 import { cohortSummary, emptyReportFilters, filterReport } from '../src/lib/report-grid';
+import { measurementManifest, verifyMeasurementPage } from '../supabase/functions/_shared/bundle-measurements';
+import { edgeErrorMessage } from '../src/lib/edge-error';
 
 test('a 29-record full bundle queries and binds exactly 29 rather than 1000 records', () => {
   const target = purchaseRecordCount(29, 29, false);
@@ -20,6 +22,24 @@ test('short or duplicate inventory rejects before the billing handoff', () => {
 });
 test('large inventories end with an exact bounded page', () => {
   expect(boundedPage(1000, 1029)).toEqual([1000, 1028]);
+});
+test('289 measurements sharing one ACA reference retain all 289 row identities', () => {
+  const records = Array.from({ length: 289 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, aca_hash_key: 'shared-aca' }));
+  const manifest = measurementManifest({ source: 'staged_health_data', records });
+  expect(requireExactInventory(manifest.records.map(row => row.id), 289)).toHaveLength(289);
+  expect(new Set(manifest.records.map(row => row.aca_hash_key)).size).toBe(1);
+  expect(() => verifyMeasurementPage(records, records, ['shared-aca'])).not.toThrow();
+  expect(manifest.records.slice(200, 400)).toHaveLength(89);
+});
+test('missing rows, mismatched provenance and duplicate measurement IDs fail closed', () => {
+  const records = [{ id: '00000000-0000-4000-8000-000000000001', aca_hash_key: 'aca' }];
+  expect(() => verifyMeasurementPage(records, [], ['aca'])).toThrow();
+  expect(() => verifyMeasurementPage(records, [{ ...records[0], aca_hash_key: 'other' }], ['aca'])).toThrow();
+  expect(() => verifyMeasurementPage(records, records, [])).toThrow();
+  expect(() => measurementManifest({ source: 'staged_health_data', records: [records[0], records[0]] })).toThrow();
+});
+test('purchase failures expose the actionable response without uncaught rejection', async () => {
+  expect(await edgeErrorMessage({ context: new Response(JSON.stringify({ error: 'No credits were charged.' }), { status: 409 }) }, 'Failed')).toBe('No credits were charged.');
 });
 test('subject IDs are stable across pages but unlinkable across receipts and contributors', async () => {
   const first = await subjectLabel('receipt-a', 'owner-a', 'test-only-secret');

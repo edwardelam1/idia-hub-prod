@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { WINDOW_OPTIONS } from "@/lib/bundle-freshness";
 import { Button } from "@/components/ui/button";
 import { recordActivity } from "@/lib/activity-history";
+import { edgeErrorMessage } from '@/lib/edge-error';
 
 interface DataMarketplaceProps {
   userRole: string;
@@ -169,7 +170,7 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
               quantity: item.quantity ?? 1,
             },
             result: receipt,
-            recordsConsumed: receipt?.consumed_records?.length ?? item.recordCount ?? 0,
+            recordsConsumed: receipt?.consumed_record_count ?? receipt?.consumed_records?.length ?? item.recordCount ?? 0,
             synapseCreditCost: Number(receipt?.fee_cr ?? receipt?.quoted_price_cr ?? item.price),
             egressLogId: receipt?.egress_log_id,
             synapseLedgerEntryId: receipt?.synapse_ledger_entry_id,
@@ -180,13 +181,14 @@ const DataMarketplace = ({ userRole }: DataMarketplaceProps) => {
       );
       console.info("[PHASE_END: Marketplace.ActivityHistory] Completed purchases saved.");
       if (failed.length > 0) {
-        toast.error(`${failed.length} bundle(s) rejected by Liability Shield.`);
+        const first = failed[0];
+        toast.error(first.data?.error ?? await edgeErrorMessage(first.error, 'Dataset access could not be completed.'));
       } else {
         toast.success(`Liability Shield receipts issued for ${results.length} bundle(s).`);
       }
       await refreshBalance();
-      setCartItems([]);
-      navigate("/my-reports");
+      setCartItems(cartItems.filter((_, index) => results[index].error || results[index].data?.error));
+      if (failed.length < results.length) navigate("/my-reports");
     } catch (err: any) {
       toast.error(`Purchase failed: ${err?.message ?? "Unknown error"}`);
     }
