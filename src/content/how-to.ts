@@ -142,3 +142,22 @@ export const docUrl = (path: string) => `${DEV_DOCS_BASE}${path}`;
 
 export const WELCOME_KEY = "idia_welcome_tour_v1";
 export const shouldShowWelcome = (storage: Pick<Storage, "getItem">) => storage.getItem(WELCOME_KEY) !== "done";
+
+/** Picks the guide most relevant to the current screen and moves it first. */
+export const contextGuideSlug = (pathname: string, search = ""): string | undefined => {
+  const panel = new URLSearchParams(search).get("panel");
+  if (pathname.startsWith("/how-to/")) return getGuide(pathname.split("/")[2])?.slug;
+  if (pathname.startsWith("/marketplace")) {
+    const map: Record<string, string> = { vulture: "vulture", sql: "terminal", utilities: "trust-utility", trading: "trading-desk", bundles: "bundles" };
+    return (panel && map[panel]) || "bundles";
+  }
+  if (/^\/(billing|subscription|top-?up|wallet)/.test(pathname)) return "synapse-credits";
+  if (pathname.startsWith("/best-friend")) return "best-friend";
+  return undefined;
+};
+
+export const orderGuidesForLocation = (pathname: string, search = "") => {
+  const contextSlug = contextGuideSlug(pathname, search);
+  const first = HOW_TO_GUIDES.filter((g) => g.slug === contextSlug);
+  return { contextSlug, guides: [...first, ...HOW_TO_GUIDES.filter((g) => g.slug !== contextSlug)] };
+};

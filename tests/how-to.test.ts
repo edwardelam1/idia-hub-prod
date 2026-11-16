@@ -12,3 +12,11 @@ describe("how-to guides", () => {
     expect(shouldShowWelcome({ getItem: (k) => (k === WELCOME_KEY ? "done" : null) })).toBe(false);
   });
 });
+
+import { orderGuidesForLocation } from "../src/content/how-to";
+test("help puts the current screen's guide first", () => {
+  expect(orderGuidesForLocation("/marketplace", "?panel=vulture").guides[0].slug).toBe("vulture");
+  expect(orderGuidesForLocation("/marketplace", "?panel=sql").guides[0].slug).toBe("terminal");
+  expect(orderGuidesForLocation("/billing").guides[0].slug).toBe("synapse-credits");
+  expect(orderGuidesForLocation("/dashboard").contextSlug).toBeUndefined();
+});
