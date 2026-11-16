@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { ChevronDown, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LogOut, Settings, HelpCircle, PlayCircle } from "lucide-react";
+import { OPEN_WELCOME_EVENT } from "@/components/onboarding/WelcomeTour";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -125,7 +126,7 @@ const TopBar = ({ userRole, onLogout }: TopBarProps) => {
         <div className="order-4 flex items-center space-x-2 sm:order-none">
           <SynapsePurchaseModal
             trigger={
-              <button className="flex items-center space-x-1 bg-primary/10 hover:bg-primary/20 transition-colors px-2 md:px-3 py-1 rounded-full cursor-pointer">
+              <button data-tour="credit-gauge" className="flex items-center space-x-1 bg-primary/10 hover:bg-primary/20 transition-colors px-2 md:px-3 py-1 rounded-full cursor-pointer">
                 <SynapseCreditIcon className="h-3.5 w-3.5 md:h-4 md:w-4" />
                 <span className="text-xs md:text-sm font-medium text-primary">
                   {isLoading ? "..." : Math.floor(synapseCredits)}
@@ -165,6 +166,14 @@ const TopBar = ({ userRole, onLogout }: TopBarProps) => {
             <DropdownMenuItem className="text-sm" onClick={() => navigate("/settings")}>
               <Settings className="mr-2 h-4 w-4" />
               Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-sm" onClick={() => navigate("/how-to")}>
+              <HelpCircle className="mr-2 h-4 w-4" />
+              How To guides
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-sm" onClick={() => window.dispatchEvent(new Event(OPEN_WELCOME_EVENT))}>
+              <PlayCircle className="mr-2 h-4 w-4" />
+              Replay welcome tour
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onLogout} className="text-destructive text-sm">

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { TopBar } from './TopBar';
+import WelcomeTour from '@/components/onboarding/WelcomeTour';
 import { useResponsive } from '@/hooks/useResponsive';
 import FloatingBestFriend from '@/components/ai/FloatingBestFriend';
 import { SynapseCreditsProvider } from '@/contexts/SynapseCreditsContext';
@@ -44,6 +45,7 @@ const AppLayout = ({ children, userRole, onLogout }: AppLayoutProps) => {
           {/* <FloatingBestFriend userRole={userRole} /> */}
         </div>
         <NFTRadioBoard />
+        <WelcomeTour />
       </SidebarProvider>
     </SynapseCreditsProvider>
   );

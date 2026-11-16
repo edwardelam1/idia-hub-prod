@@ -30,6 +30,7 @@ import UniversalPurchaseScreen from "@/components/billing/UniversalPurchaseScree
 import SettingsPage from "./SettingsPage";
 import BestFriendPage from "./BestFriendPage";
 import SavedActivityPage from "./SavedActivityPage";
+import HowToPage from "./HowToPage";
 import { useAuth } from "@/contexts/AuthContext";
 import TermsAcceptanceModal from "@/components/legal/TermsAcceptanceModal";
 import BuyerDiagnosticLevel0 from "@/components/onboarding/BuyerDiagnosticLevel0";
@@ -129,6 +130,8 @@ const Index = () => {
         <Route path="/ai-management" element={<AIManagement />} />
         <Route path="/security" element={<SecurityPage />} />
         <Route path="/best-friend" element={<BestFriendPage />} />
+        <Route path="/how-to" element={<HowToPage />} />
+        <Route path="/how-to/:slug" element={<HowToPage />} />
         <Route path="/teams" element={<TeamManagement />} />
         <Route path="/billing" element={<BillingCredits />} />
         <Route path="/subscription" element={<Navigate to="/billing" replace />} />
