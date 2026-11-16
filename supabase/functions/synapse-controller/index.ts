@@ -30,19 +30,19 @@ async function resolveAcaLineage(adminClient: any, ids: string[]) {
   const stringHashes = ids.filter((id) => !uuidRegex.test(id));
 
   let records: any[] = [];
-  if (validUuids.length > 0) {
+  for (let offset = 0; offset < validUuids.length; offset += 200) {
     const { data, error } = await adminClient
       .from("user_aca_records")
       .select("id, aca_hash_key, platform_guid")
-      .in("id", validUuids);
+      .in("id", validUuids.slice(offset, offset + 200));
     if (error) throw new Error(`ACA lineage lookup failed: ${error.message}`);
     if (data) records.push(...data);
   }
-  if (stringHashes.length > 0) {
+  for (let offset = 0; offset < stringHashes.length; offset += 200) {
     const { data, error } = await adminClient
       .from("user_aca_records")
       .select("id, aca_hash_key, platform_guid")
-      .in("aca_hash_key", stringHashes);
+      .in("aca_hash_key", stringHashes.slice(offset, offset + 200));
     if (error) throw new Error(`ACA hash lookup failed: ${error.message}`);
     if (data) records.push(...data);
   }
@@ -246,6 +246,9 @@ Deno.serve(async (req) => {
 
     // 1. DATA OWNER RESOLUTION (must precede pricing: volume drives the fee)
     const { contributingUsers, verifiedHashes } = await resolveAcaLineage(adminClient, aca_record_ids);
+    if (intent_type === 'MARKETPLACE_BUNDLE_ACCESS' && verifiedHashes.length !== new Set(aca_record_ids).size) {
+      throw new Error('Bundle inventory could not be fully verified. No credits were charged.');
+    }
 
     // 2. DYNAMIC PRICING CALL
     const dynamicFee = await calculateDynamicFee(
