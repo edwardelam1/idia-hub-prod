@@ -3,11 +3,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { priceSelection } from "../_shared/stream-pricing.ts";
 import { bundleChargeContract } from "../_shared/bundle-charge.ts";
+import { boundedPage, purchaseRecordCount, requireExactInventory } from "../_shared/bundle-inventory.ts";
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const Input = z.object({ bundle_id: z.string().uuid(), quantity: z.literal(1).default(1),
+  streams: z.array(z.string().min(1).max(128)).max(100).optional(), pay_center_id: z.string().uuid().nullish() });
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? '';
 const SUPABASE_PUBLISHABLE_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -42,15 +43,16 @@ Deno.serve(async (req) => {
     }
     const userId = claimsData.claims.sub as string;
 
-    const body = await req.json().catch(() => ({}));
-    const { bundle_id, quantity = 1, streams: requestedStreams } = body ?? {};
-    if (!bundle_id || typeof bundle_id !== "string") {
+    const parsed = Input.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
       console.info("[BEGIN: MarketplaceBundleAccess.Validation.Stall] bundle_id missing.");
-      return new Response(JSON.stringify({ error: "bundle_id is required" }), {
+      return new Response(JSON.stringify({ error: "Invalid bundle purchase request." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    const body = parsed.data;
+    const { bundle_id, quantity, streams: requestedStreams } = body;
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -100,6 +102,8 @@ Deno.serve(async (req) => {
     console.info(
       `[PHASE_END: MarketplaceBundleAccess.Price] price=${selection.price} streams=${selection.streams.length}`,
     );
+    const partial = selection.streams.length < Object.keys(dj.activity_mix).length;
+    const targetCount = purchaseRecordCount(dj.record_count, selection.recordCount, partial);
 
     // Resolve the real source records backing this purchase.
     console.info("[PHASE_START: MarketplaceBundleAccess.Lineage]");
@@ -109,7 +113,7 @@ Deno.serve(async (req) => {
         ? dj.records.map((r: any) => r?.aca_hash_key ?? r?.id).filter(Boolean)
         : [];
 
-    if (acaRecordIds.length === 0) {
+    {
       const root = String(bundle.category ?? "").split(".")[0];
       const LINEAGE_SOURCES: Record<string, { table: string; typeColumn: string | null; timeColumn: string }> = {
         health: { table: "staged_health_data", typeColumn: "activity_type", timeColumn: "created_at" },
@@ -127,7 +131,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      let query = admin.from(src.table).select("aca_hash_key").order('id');
+      let query = admin.from(src.table).select("aca_hash_key").not('aca_hash_key', 'is', null).order('id');
       const windowStart = (bundle as any).window_start as string | null;
       const windowEnd = (bundle as any).window_end as string | null;
       if (windowStart && !windowStart.startsWith("-infinity")) query = query.gte(src.timeColumn, windowStart);
@@ -137,21 +141,32 @@ Deno.serve(async (req) => {
         selection.streams.length > 0 ? selection.streams : Object.keys(dj?.activity_mix ?? {});
       if (src.typeColumn && lineageStreams.length > 0) query = query.in(src.typeColumn, lineageStreams);
 
+      // Embedded IDs restrict source membership; they do not bypass stream or count checks.
+      const embeddedIds = acaRecordIds;
+      acaRecordIds = [];
+      if (embeddedIds.length) query = query.in('aca_hash_key', embeddedIds);
+
       let offset = 0;
-      while (true) {
+      while (acaRecordIds.length < targetCount) {
         console.info('[PHASE_START: MarketplaceBundleAccess.LineagePage] offset=' + offset);
-        const { data: lineageRows, error: lineageErr } = await query.range(offset, offset + 999);
+        const [start, end] = boundedPage(offset, targetCount);
+        const { data: lineageRows, error: lineageErr } = await query.range(start, end);
         if (lineageErr) throw lineageErr;
         acaRecordIds.push(...(lineageRows ?? []).map((r: any) => r.aca_hash_key).filter(Boolean));
         console.info('[PHASE_END: MarketplaceBundleAccess.LineagePage]');
-        if ((lineageRows ?? []).length < 1000) break;
-        offset += 1000;
+        if ((lineageRows ?? []).length < end - start + 1) break;
+        offset = end + 1;
       }
       console.info(
         `[PHASE_END: MarketplaceBundleAccess.Lineage] table=${src.table} streams=${lineageStreams.length} records=${acaRecordIds.length}`,
       );
-    } else {
-      console.info(`[PHASE_END: MarketplaceBundleAccess.Lineage] embedded records=${acaRecordIds.length}`);
+    }
+
+    try { acaRecordIds = requireExactInventory(acaRecordIds, targetCount); }
+    catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Inventory unavailable.' }), {
+        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     if (acaRecordIds.length === 0) {
@@ -186,7 +201,8 @@ Deno.serve(async (req) => {
           quantity,
           window_key: (bundle as any).window_key ?? null,
           streams: selection.streams,
-          selection_scope: selection.streams.length > 0 ? "partial" : "full",
+          selection_scope: partial ? "partial" : "full",
+          advertised_record_count: targetCount,
           quoted_price_cr: selection.price,
         },
       }),
@@ -195,10 +211,10 @@ Deno.serve(async (req) => {
     const synapsePayload = await synapseRes.json().catch(() => ({}));
     if (!synapseRes.ok || synapsePayload?.error) {
       console.info(
-        `[BEGIN: MarketplaceBundleAccess.SynapseHandoff.Stall] HTTP ${synapseRes.status}: ${synapsePayload?.error}`,
+        `[BEGIN: MarketplaceBundleAccess.SynapseHandoff.Stall] HTTP ${synapseRes.status}`,
       );
       return new Response(
-        JSON.stringify({ error: synapsePayload?.error ?? "Synapse controller rejected egress." }),
+        JSON.stringify({ error: synapsePayload?.error ?? synapsePayload?.message ?? "Dataset access could not be authorized. No purchase was completed." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }

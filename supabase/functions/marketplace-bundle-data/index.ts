@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { publicRecord, receiptMatches, SAFE_SOURCE_COLUMNS } from '../_shared/bundle-records.ts';
+import { subjectLabel } from '../_shared/bundle-subjects.ts';
 
 const Input = z.object({
   bundle_id: z.string().uuid().optional(), purchase_id: z.string().uuid().optional(),
@@ -58,10 +59,25 @@ Deno.serve(async req => {
       : root === 'ford' || root === 'vehicle' ? 'staged_ford_data' : null;
     if (!source) return respond({ error: 'This source does not yet provide a safe measurement-only viewer.' }, 422);
     console.info('[PHASE_START: Marketplace.BundleRead.Measurements]');
-    const columns = SAFE_SOURCE_COLUMNS[source];
+    // ACA hash is used only internally to preserve receipt order and resolve canonical ownership.
+    const columns = ['aca_hash_key', ...SAFE_SOURCE_COLUMNS[source]];
     const { data: rows, error: recordsError } = page.length ? await admin.from(source).select(columns.join(',')).in('aca_hash_key', page).order('id') : { data: [], error: null };
     if (recordsError) throw recordsError;
-    const records = (rows ?? []).map((row: any, index: number) => publicRecord(row, input.offset + index));
+    const { data: owners, error: ownerError } = page.length ? await admin.from('user_aca_records')
+      .select('aca_hash_key,platform_guid').in('aca_hash_key', page) : { data: [], error: null };
+    if (ownerError) throw ownerError;
+    const ownerByHash = new Map<string, string | null>();
+    for (const owner of owners ?? []) {
+      const previous = ownerByHash.get(owner.aca_hash_key);
+      ownerByHash.set(owner.aca_hash_key, previous !== undefined && previous !== owner.platform_guid ? null : owner.platform_guid);
+    }
+    const rowsByHash = new Map((rows ?? []).map((row: any) => [row.aca_hash_key, row]));
+    const records = (await Promise.all(page.map(async (hash, index) => {
+      const row = rowsByHash.get(hash);
+      if (!row) return null;
+      return { ...publicRecord(row as Record<string, unknown>, input.offset + index),
+        subject_id: await subjectLabel(receipt.id, ownerByHash.get(hash), serviceKey) };
+    }))).filter(record => record !== null);
     console.info('[PHASE_END: Marketplace.BundleRead.Measurements] count=' + records.length);
     return respond({ bundle: safeBundle, records, has_more: input.offset + page.length < hashes.length, next_offset: input.offset + page.length });
   } catch (error) {

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Exact bundle inventory and contributor reporting
+- [x] Bound full and selected-stream purchases to catalog counts; reject missing or partially verified inventory before billing. Historical receipts remain unchanged.
+- [x] Add receipt-specific de-identified subject labels from canonical ACA ownership, contributor summaries and filtering without exposing identity fields; missing ownership stays unknown.
+- [x] Correct controller gateway configuration while retaining in-code authorization; deployed invalid-token checks return the controller's own 401 response and authorization logs.
+- [x] 57 regression/privacy tests passed; functions deployed and compilation clean; public phone/desktop checks show no runtime errors or overflow.
+- [ ] Signed-in purchase and contributor report verification — external unmanaged Supabase supplies no authenticated test session; public browser checks reach splash only.
+
 ## My Reports spreadsheet and bundle charges
 - [x] Charge verified catalog prices through trusted server handoff; historical ledger entries untouched. Function deployed; unauthorized calls return 401.
 - [x] Read durable owner-scoped reports with exact receipt-specific measurements, refreshed on new receipts and every 30 seconds.

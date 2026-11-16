@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { supabase } from '@/integrations/supabase/client';
-import { columnLabel, emptyReportFilters, filterReport, numericColumns, readReportPages, reportColumns, rowStream, summarizeReport, type ReportRow } from '@/lib/report-grid';
+import { cohortSummary, columnLabel, emptyReportFilters, filterReport, numericColumns, readReportPages, reportColumns, rowStream, summarizeReport, type ReportRow } from '@/lib/report-grid';
 
 export default function ReportSpreadsheetViewer({ receiptId }: { receiptId: string }) {
   const [rows, setRows] = useState<ReportRow[]>([]);
@@ -33,6 +33,8 @@ export default function ReportSpreadsheetViewer({ receiptId }: { receiptId: stri
   const columns = useMemo(() => reportColumns(rows), [rows]);
   const numbers = useMemo(() => numericColumns(rows), [rows]);
   const streams = useMemo(() => [...new Set(rows.map(rowStream).filter(Boolean))], [rows]);
+  const subjects = useMemo(() => [...new Set(rows.map(row => String(row.subject_id ?? '')).filter(Boolean))].sort(), [rows]);
+  const cohort = useMemo(() => cohortSummary(rows), [rows]);
   const filtered = useMemo(() => filterReport(rows, filters, sort), [rows, filters, sort]);
   const summaries = useMemo(() => summarizeReport(filtered), [filtered]);
   const visible = columns.filter(key => !hidden.includes(key));
@@ -40,6 +42,14 @@ export default function ReportSpreadsheetViewer({ receiptId }: { receiptId: stri
   const current = Math.min(page, pages);
   const updateRange = (key: string, bound: 'min' | 'max', value: string) => setFilters(f => ({ ...f, numeric: { ...f.numeric, [key]: { min: '', max: '', ...f.numeric[key], [bound]: value } } }));
   return <section className="min-w-0 space-y-3" aria-label="Report spreadsheet">
+    {!error && <div className="border-y py-3 space-y-2" aria-label="Contributor summary">
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
+        <div><p className="text-xs text-muted-foreground">{loading ? 'Contributors loaded' : 'Contributors identified'}</p><p className="font-mono text-lg">{cohort.contributors || 'Unknown'}</p></div>
+        <div><p className="text-xs text-muted-foreground">Records / identified contributor</p><p className="font-mono text-lg">{cohort.recordsPerContributor?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? '—'}</p></div>
+        <div><p className="text-xs text-muted-foreground">Dataset composition{loading ? ' · partial' : ''}</p><p className="text-sm">{cohort.classification}</p></div>
+      </div>
+      {cohort.unknownRecords > 0 && <p className="text-xs text-muted-foreground">{cohort.unknownRecords.toLocaleString()} records have unknown contributor attribution.</p>}
+    </div>}
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-40 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Search report" placeholder="Search report" className="pl-9" value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} /></div>
       <Button variant={showFilters ? 'secondary' : 'outline'} size="icon" title="Filters" aria-label="Filters" onClick={() => setShowFilters(!showFilters)}><Filter className="h-4 w-4" /></Button>
@@ -47,6 +57,7 @@ export default function ReportSpreadsheetViewer({ receiptId }: { receiptId: stri
       <Button variant="ghost" size="icon" aria-label="Reset filters" title="Reset filters" onClick={() => { setFilters(emptyReportFilters()); setSort(undefined); }}><RotateCcw className="h-4 w-4" /></Button>
     </div>
     {showFilters && <div className="space-y-4 border-y py-3">
+      {subjects.length > 0 && <div><h3 className="mb-2 text-xs font-medium">Subject ID</h3><div className="max-h-40 overflow-y-auto space-y-2">{subjects.map(subject => <label key={subject} className="flex min-w-0 items-start gap-2 text-xs"><Checkbox checked={filters.subjects?.includes(subject) ?? false} onCheckedChange={checked => setFilters(f => ({ ...f, subjects: checked ? [...(f.subjects ?? []), subject] : (f.subjects ?? []).filter(s => s !== subject) }))} /><span className="break-all font-mono">{subject}</span></label>)}</div></div>}
       {streams.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-2">{streams.map(stream => <label key={stream} className="flex items-center gap-2 text-sm"><Checkbox checked={filters.streams.includes(stream)} onCheckedChange={checked => setFilters(f => ({ ...f, streams: checked ? [...f.streams, stream] : f.streams.filter(s => s !== stream) }))} />{columnLabel(stream)}</label>)}</div>}
       <div className="grid grid-cols-2 gap-3"><label className="text-xs text-muted-foreground">From<Input type="date" aria-label="From date" value={filters.start} onChange={e => setFilters(f => ({ ...f, start: e.target.value }))} /></label><label className="text-xs text-muted-foreground">Through<Input type="date" aria-label="Through date" value={filters.end} onChange={e => setFilters(f => ({ ...f, end: e.target.value }))} /></label></div>
       {numbers.map(key => <div key={key}><div className="mb-1 text-xs font-medium">{columnLabel(key)}</div><div className="grid grid-cols-2 gap-3"><Input type="number" placeholder="Minimum" aria-label={`${columnLabel(key)} minimum`} value={filters.numeric[key]?.min ?? ''} onChange={e => updateRange(key, 'min', e.target.value)} /><Input type="number" placeholder="Maximum" aria-label={`${columnLabel(key)} maximum`} value={filters.numeric[key]?.max ?? ''} onChange={e => updateRange(key, 'max', e.target.value)} /></div></div>)}
