@@ -14155,6 +14155,7 @@ export type Database = {
         Args: { _business_id: string; _title: string; _version: string }
         Returns: string
       }
+      export_vulture_receipts: { Args: { _ids: string[] }; Returns: Json }
       feature_feed_rate: { Args: { _tier: string }; Returns: number }
       generate_business_provisioning_code: { Args: never; Returns: string }
       generate_pseudonym:
