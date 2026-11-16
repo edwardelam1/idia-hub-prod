@@ -1,181 +1,51 @@
-
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Download, FileSpreadsheet, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { usePurchaseHistory } from '@/contexts/PurchaseHistoryContext';
-import { useResponsive } from '@/hooks/useResponsive';
-import { Eye, Download, Calendar, Coins, Package, ShoppingBag } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { usePurchasedReports } from '@/hooks/usePurchasedReports';
+import ReportSpreadsheetViewer from './ReportSpreadsheetViewer';
+import { receiptExport } from '@/lib/receipt-export';
 
-const MyReports = () => {
+export default function MyReports() {
   const navigate = useNavigate();
-  const { isMobile } = useResponsive();
-  const { getAllPurchases } = usePurchaseHistory();
-  const [selectedFilter, setSelectedFilter] = useState<'all' | 'bundle' | 'ala-carte'>('all');
-
-  const purchases = getAllPurchases();
-  const filteredPurchases = purchases.filter(purchase => 
-    selectedFilter === 'all' || purchase.purchaseType === selectedFilter
-  );
-
-  const handleViewReport = (purchase: any) => {
-    if (purchase.purchaseType === 'bundle' && purchase.bundleId) {
-      navigate(`/data-viewer/${purchase.bundleId}`);
-    } else {
-      navigate(`/data-viewer/purchased/${purchase.id}`);
-    }
+  const [params, setParams] = useSearchParams();
+  const reports = usePurchasedReports();
+  const [search, setSearch] = useState('');
+  const [copied, setCopied] = useState(false);
+  const rows = reports.data ?? [];
+  const selected = rows.find(row => row.id === params.get('receipt'));
+  const filtered = rows.filter(row => String(row.metadata.bundle_title ?? 'Purchased dataset').toLowerCase().includes(search.toLowerCase()));
+  const downloadReceipt = () => {
+    if (!selected) return;
+    const text = receiptExport([{ receipt_id: selected.id, created_at: selected.created_at, record_count: selected.data_points_count,
+      status: selected.on_chain_status ?? 'Unknown', anchor: selected.on_chain_status === 'anchored' ? selected.on_chain_tx_hash : null }], 'csv');
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = `receipt-${selected.id}.csv`; link.click(); URL.revokeObjectURL(url);
   };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  if (purchases.length === 0) {
-    return (
-      <div className={`min-h-screen bg-gray-50 ${isMobile ? 'p-4' : 'p-6'}`}>
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center py-12">
-            <ShoppingBag className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h2 className="text-2xl font-semibold text-gray-900 mb-2">No Reports Purchased Yet</h2>
-            <p className="text-gray-600 mb-6">
-              Visit the marketplace to discover and purchase data reports.
-            </p>
-            <Button onClick={() => navigate('/marketplace')}>
-              Browse Marketplace
-            </Button>
-          </div>
+  return <div className="w-full min-w-0 space-y-5 p-3 sm:p-6 text-foreground">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+      <div className="flex min-w-0 items-center gap-3"><FileSpreadsheet className="h-6 w-6 shrink-0 text-primary" /><h1 className="text-2xl font-semibold">My Reports</h1></div>
+      <div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Refresh reports" title="Refresh reports" onClick={() => { void reports.refetch(); }}><RefreshCw className="h-4 w-4" /></Button><Button variant="outline" onClick={() => navigate('/marketplace')}>Marketplace</Button></div>
+    </header>
+    {reports.isLoading && <div className="flex items-center gap-2 py-8 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading reports</div>}
+    {reports.error && <div role="alert" className="text-sm text-destructive">Unable to retrieve your reports. {reports.error.message}</div>}
+    {!reports.isLoading && !reports.error && !rows.length && <div className="py-12 text-center"><FileSpreadsheet className="mx-auto mb-4 h-10 w-10 text-muted-foreground" /><h2 className="mb-4 text-lg font-medium">No purchased reports yet</h2><Button onClick={() => navigate('/marketplace')}>Browse Marketplace</Button></div>}
+    {rows.length > 0 && <>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"><span><strong className="text-foreground">{rows.length}</strong> reports</span><span><strong className="text-foreground">{rows.reduce((n, r) => n + (r.data_points_count ?? 0), 0).toLocaleString()}</strong> receipt records</span><span>Latest: {new Date(rows[0].created_at).toLocaleDateString()}</span></div>
+      {selected ? <>
+        <div className="space-y-3 border-b pb-4"><div className="flex flex-wrap items-center justify-between gap-2"><Button variant="ghost" size="sm" onClick={() => { setParams({}); setCopied(false); }}><ArrowLeft className="mr-2 h-4 w-4" />All reports</Button><Button variant="outline" size="sm" onClick={downloadReceipt}><Download className="mr-2 h-4 w-4" />Receipt CSV</Button></div>
+          <h2 className="break-words text-lg font-semibold">{String(selected.metadata.bundle_title ?? 'Purchased dataset')}</h2><p className="text-xs text-muted-foreground">Purchased {new Date(selected.created_at).toLocaleString()} · {selected.data_points_count ?? 'Unknown'} records</p>
+          <details className="text-sm"><summary className="cursor-pointer font-medium"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />Liability Shield receipt</summary><dl className="mt-3 space-y-2 text-xs"><div><dt className="text-muted-foreground">Receipt reference</dt><dd className="break-all font-mono">{selected.id}</dd></div><div><dt className="text-muted-foreground">Liability token</dt><dd className="break-all font-mono">{selected.liability_token_hash ?? 'Unavailable'}</dd></div><div><dt className="text-muted-foreground">Batch checksum</dt><dd className="break-all font-mono">{selected.batch_checksum ?? 'Unavailable'}</dd></div><div><dt className="text-muted-foreground">Chain status</dt><dd>{selected.on_chain_status ?? 'Not confirmed'}</dd></div>{selected.on_chain_status === 'anchored' && selected.on_chain_tx_hash && <div><dt className="text-muted-foreground">Verified transaction reference</dt><dd className="break-all font-mono">{selected.on_chain_tx_hash}</dd></div>}</dl><Button variant="outline" size="sm" className="mt-3" onClick={async () => { try { await navigator.clipboard.writeText(selected.id); setCopied(true); } catch { setCopied(false); } }}>{copied ? 'Copied' : 'Copy reference'}</Button></details>
+          <p className="text-xs text-muted-foreground">Measurement downloads require a separate licensed Liability Shield export. Receipt CSV contains metadata only.</p>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`min-h-screen bg-gray-50 ${isMobile ? 'p-4' : 'p-6'}`}>
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">My Purchased Reports</h1>
-            <p className="text-gray-600">
-              Access and manage your purchased data reports
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => navigate('/marketplace')}>
-            Browse More Reports
-          </Button>
-        </div>
-
-        {/* Filter Tabs */}
-        <div className="flex space-x-2">
-          <Button
-            variant={selectedFilter === 'all' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setSelectedFilter('all')}
-          >
-            All Reports ({purchases.length})
-          </Button>
-          <Button
-            variant={selectedFilter === 'bundle' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setSelectedFilter('bundle')}
-          >
-            Bundle Reports ({purchases.filter(p => p.purchaseType === 'bundle').length})
-          </Button>
-          <Button
-            variant={selectedFilter === 'ala-carte' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setSelectedFilter('ala-carte')}
-          >
-            À la Carte ({purchases.filter(p => p.purchaseType === 'ala-carte').length})
-          </Button>
-        </div>
-
-        {/* Reports Grid */}
-        <div className={`grid gap-6 ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
-          {filteredPurchases.map((purchase) => (
-            <Card key={purchase.id} className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className={`${isMobile ? 'text-lg' : 'text-xl'} line-clamp-2`}>
-                      {purchase.bundleName || `Custom Report - ${purchase.items.length} Items`}
-                    </CardTitle>
-                    <div className="flex items-center space-x-2 mt-2">
-                      <Badge 
-                        variant="outline" 
-                        className={purchase.purchaseType === 'bundle' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}
-                      >
-                        {purchase.purchaseType === 'bundle' ? 'Bundle' : 'À la Carte'}
-                      </Badge>
-                    </div>
-                  </div>
-                  <Package className="h-5 w-5 text-gray-400" />
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Purchase Details */}
-                <div className="space-y-2 text-sm text-gray-600">
-                  <div className="flex items-center">
-                    <Calendar className="h-4 w-4 mr-2" />
-                    Purchased: {formatDate(purchase.purchaseDate)}
-                  </div>
-                  <div className="flex items-center">
-                    <Coins className="h-4 w-4 mr-2 text-purple-600" />
-                    Cost: {purchase.totalCost} credits
-                  </div>
-                </div>
-
-                {/* Items Preview */}
-                {purchase.purchaseType === 'ala-carte' && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-gray-700">Included Items:</p>
-                    <div className="space-y-1">
-                      {purchase.items.slice(0, 3).map((item, index) => (
-                        <div key={index} className="text-xs text-gray-600 bg-gray-50 rounded px-2 py-1">
-                          {item.name} {item.quantity && item.quantity > 1 && `(${item.quantity}x)`}
-                        </div>
-                      ))}
-                      {purchase.items.length > 3 && (
-                        <div className="text-xs text-gray-500">
-                          +{purchase.items.length - 3} more items
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex space-x-2 pt-2">
-                  <Button 
-                    onClick={() => handleViewReport(purchase)}
-                    className="flex-1"
-                    size="sm"
-                  >
-                    <Eye className="mr-2 h-4 w-4" />
-                    View Report
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => console.log('Export report:', purchase.id)}
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default MyReports;
+        <ReportSpreadsheetViewer key={selected.id} receiptId={selected.id} />
+      </> : <>
+        {params.get('receipt') && <p role="alert" className="text-sm text-destructive">That report is not available to this account.</p>}
+        <Input aria-label="Search purchased reports" placeholder="Search purchased reports" value={search} onChange={e => setSearch(e.target.value)} />
+        <div className="divide-y border-y">{filtered.map(row => <div key={row.id} className="flex min-w-0 items-center gap-3 py-3"><FileSpreadsheet className="h-5 w-5 shrink-0 text-primary" /><div className="min-w-0 flex-1"><h2 className="break-words text-sm font-medium">{String(row.metadata.bundle_title ?? 'Purchased dataset')}</h2><p className="mt-1 text-xs text-muted-foreground">{new Date(row.created_at).toLocaleDateString()} · {row.data_points_count ?? 'Unknown'} records</p></div><Button size="sm" variant="outline" onClick={() => setParams({ receipt: row.id })}>Review</Button></div>)}</div>
+        {!filtered.length && <p className="text-sm text-muted-foreground">No reports match your search.</p>}
+      </>}
+    </>}
+  </div>;
+}

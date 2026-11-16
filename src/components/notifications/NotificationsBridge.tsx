@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { recordHubNotification } from "@/lib/hub-notifications";
+import { creditNotificationAmount } from "@/lib/credit-notification";
 
 /**
  * Mounted once globally inside AppLayout. Listens to realtime postgres_changes
@@ -43,8 +44,8 @@ const NotificationsBridge = () => {
           const row = payload.new as Record<string, any>;
           const entryType = (row.entry_type as string) || "ENTRY";
           const txType = (row.transaction_type as string) || "";
-          const amount = Number(row.amount ?? 0);
           const metadata = (row.metadata as Record<string, any>) || {};
+          const amount = creditNotificationAmount(row.amount, metadata);
           const normalized = entryType.toLowerCase();
           const isPurchase =
             normalized === "deposit" ||

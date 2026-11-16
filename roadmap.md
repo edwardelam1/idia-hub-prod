@@ -1,5 +1,13 @@
 # Roadmap
 
+## My Reports spreadsheet and bundle charges
+- [x] Charge verified catalog prices through trusted server handoff; historical ledger entries untouched. Function deployed; unauthorized calls return 401.
+- [x] Read durable owner-scoped reports with exact receipt-specific measurements, refreshed on new receipts and every 30 seconds.
+- [x] Build mobile-first sorting, layered search/date/stream/numeric filters, column controls, pagination, measured averages and honest provenance; download receipt metadata only.
+- [x] All 43 tests pass, including 3 CR contract billing, company debit notifications and 1200-row report paging; latest compilation passes.
+- [ ] Signed-in report selection and paid purchase verification — external unmanaged Supabase provides no authenticated test session; available phone/desktop checks reach splash only, without runtime errors or overflow.
+- [ ] Licensed filtered measurement downloads — blocked on an implemented and verified receipt-scoped Liability Shield payload export; existing generic transfer action does not provide a safe licensed report download contract.
+
 ## Enterprise Marketplace production readiness (in order)
 - [x] Foundation: active employee business roles independent of subscriptions; employee-based service provisioning; company-scoped Vulture node management with preserved creator attribution. Twenty regression tests pass; deployed unauthorized create/intake return 401; build passes.
 - [x] Enterprise profile and tenant airlock (unprovisioned services stay hidden): company agreement, buyer requirements, wallet summary, MFA onboarding and organization-isolated gateway controls. Preserve hidden unprovisioned services and zero-PII identity rules.
