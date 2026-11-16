@@ -1,5 +1,11 @@
 # Roadmap
 
+## Exact bundle inventory and contributor reporting
+- [ ] Bound full and selected-stream purchases to catalog counts; reject missing inventory before billing.
+- [ ] Add receipt-specific de-identified subject labels, contributor summaries and filtering without exposing identity fields.
+- [ ] Correct the trusted controller handoff denied by gateway authentication and verify authorization remains closed.
+- [ ] Run regression and deployed endpoint checks; signed-in purchases remain blocked by external unmanaged authentication.
+
 ## My Reports spreadsheet and bundle charges
 - [x] Charge verified catalog prices through trusted server handoff; historical ledger entries untouched. Function deployed; unauthorized calls return 401.
 - [x] Read durable owner-scoped reports with exact receipt-specific measurements, refreshed on new receipts and every 30 seconds.
