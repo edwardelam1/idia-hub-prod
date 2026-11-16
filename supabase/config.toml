@@ -16,6 +16,10 @@ verify_jwt = false
 [functions.marketplace-bundle-access]
 verify_jwt = false
 
+# Signing-key and trusted server callers are validated by edge-guard in code.
+[functions.synapse-controller]
+verify_jwt = false
+
 [functions.top-up-credits]
 verify_jwt = false
 
