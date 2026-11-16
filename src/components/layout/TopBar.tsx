@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import SynapsePurchaseModal from "@/components/billing/SynapsePurchaseModal";
 import IdentityStatusPills from "@/components/layout/IdentityStatusPills";
 import NotificationsCenter from "@/components/notifications/NotificationsCenter";
+import HelpCenter from "@/components/onboarding/HelpCenter";
 
 interface TopBarProps {
   userRole: string;
@@ -137,7 +138,8 @@ const TopBar = ({ userRole, onLogout }: TopBarProps) => {
           />
         </div>
 
-        <div className="order-2 sm:order-none">
+        <div className="order-2 flex items-center gap-1 sm:order-none">
+          <HelpCenter />
           <NotificationsCenter />
         </div>
 

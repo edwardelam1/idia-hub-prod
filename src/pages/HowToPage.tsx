@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
+import { HOW_TO_SCREENS } from "@/content/how-to-screens";
 import { HOW_TO_GUIDES, docUrl, getGuide } from "@/content/how-to";
 
 const HowToPage = () => {
@@ -46,13 +48,16 @@ const HowToPage = () => {
       </Link>
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <guide.icon className="h-6 w-6" />
+          {guide.slug === "synapse-credits" ? <SynapseCreditIcon className="h-7 w-7" /> : <guide.icon className="h-6 w-6" />}
         </span>
         <div>
           <h1 className="text-xl font-semibold">{guide.title}</h1>
           <p className="text-sm text-muted-foreground">{guide.short}</p>
         </div>
       </div>
+      {HOW_TO_SCREENS[guide.slug] && (
+        <img src={HOW_TO_SCREENS[guide.slug]} alt={`${guide.title} screen`} className="mx-auto max-h-[28rem] rounded-xl border object-contain" />
+      )}
       <ol className="space-y-2">
         {guide.steps.map((s, i) => (
           <li key={s.title} className="flex gap-3 rounded-lg border bg-card p-3">

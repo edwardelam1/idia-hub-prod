@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
+import { HOW_TO_SCREENS } from "@/content/how-to-screens";
 import { HOW_TO_GUIDES, WELCOME_KEY, docUrl, shouldShowWelcome } from "@/content/how-to";
 
 export const OPEN_WELCOME_EVENT = "idia:open-welcome";
@@ -39,10 +41,11 @@ const WelcomeTour = () => {
           <>
             <DialogHeader className="text-left">
               <DialogTitle className="flex items-center gap-2">
-                <credits.icon className="h-5 w-5 text-primary" /> How to buy Synapse Credits
+                <SynapseCreditIcon className="h-7 w-7" /> How to buy Synapse Credits
               </DialogTitle>
               <DialogDescription>The glowing credits gauge at the top is your fuel. Tap it any time to top up.</DialogDescription>
             </DialogHeader>
+            <img src={HOW_TO_SCREENS["synapse-credits"]} alt="Synapse Credits top-up screen" className="mx-auto max-h-56 rounded-lg border object-contain" />
             <ol className="space-y-2">
               {credits.steps.map((s, i) => (
                 <li key={s.title} className="flex gap-2 text-sm">
