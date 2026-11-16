@@ -1,15 +1,21 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
 import { BookOpen, ExternalLink, HelpCircle, PlayCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { HOW_TO_GUIDES, docUrl } from "@/content/how-to";
+import { docUrl, orderGuidesForLocation } from "@/content/how-to";
 import { HOW_TO_SCREENS } from "@/content/how-to-screens";
 import { OPEN_WELCOME_EVENT } from "@/components/onboarding/WelcomeTour";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
 
-const HelpCenter = () => (
-  <Sheet>
+const HelpCenter = () => {
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string>("");
+  const { guides, contextSlug } = orderGuidesForLocation(location.pathname, location.search);
+  return (
+  <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (o) setExpanded(contextSlug ?? ""); }}>
     <SheetTrigger asChild>
       <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Help">
         <HelpCircle className="h-5 w-5" />
@@ -38,15 +44,18 @@ const HelpCenter = () => (
             <a href={docUrl("")} target="_blank" rel="noreferrer"><BookOpen className="mr-1 h-4 w-4" /> Developer docs</a>
           </Button>
         </div>
-        <Accordion type="single" collapsible className="mt-2">
-          {HOW_TO_GUIDES.map((g) => (
+        <Accordion type="single" collapsible className="mt-2" value={expanded} onValueChange={setExpanded}>
+          {guides.map((g) => (
             <AccordionItem key={g.slug} value={g.slug}>
               <AccordionTrigger className="py-3 text-left hover:no-underline">
                 <span className="flex items-center gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                     {g.slug === "synapse-credits" ? <SynapseCreditIcon className="h-5 w-5" /> : <g.icon className="h-4 w-4" />}
                   </span>
-                  <span className="text-sm font-medium">{g.title}</span>
+                  <span className="flex flex-col">
+                    <span className="text-sm font-medium">{g.title}</span>
+                    {g.slug === contextSlug && <span className="text-[11px] font-normal text-primary">Recommended for this screen</span>}
+                  </span>
                 </span>
               </AccordionTrigger>
               <AccordionContent className="space-y-3">
@@ -70,8 +79,8 @@ const HelpCenter = () => (
                   ))}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" asChild><Link to={g.appPath}>Open</Link></Button>
-                  <Button size="sm" variant="ghost" asChild><Link to={`/how-to/${g.slug}`}>Full guide</Link></Button>
+                  <SheetClose asChild><Button size="sm" asChild><Link to={g.appPath}>Open</Link></Button></SheetClose>
+                  <SheetClose asChild><Button size="sm" variant="ghost" asChild><Link to={`/how-to/${g.slug}`}>Full guide</Link></Button></SheetClose>
                 </div>
               </AccordionContent>
             </AccordionItem>
@@ -85,6 +94,7 @@ const HelpCenter = () => (
       </div>
     </SheetContent>
   </Sheet>
-);
+  );
+};
 
 export default HelpCenter;

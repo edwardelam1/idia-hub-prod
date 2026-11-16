@@ -1,5 +1,5 @@
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, ExternalLink } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, BookOpen, ExternalLink, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SynapseCreditIcon } from "@/components/brand/TokenIcons";
@@ -9,13 +9,23 @@ import { HOW_TO_GUIDES, docUrl, getGuide } from "@/content/how-to";
 const HowToPage = () => {
   const { slug } = useParams();
   const guide = getGuide(slug);
+  const navigate = useNavigate();
+  const close = () => (window.history.length > 1 ? navigate(-1) : navigate("/marketplace"));
+  const closeBtn = (
+    <Button variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 px-3 text-xs" onClick={close}>
+      <X className="h-4 w-4" /> Close
+    </Button>
+  );
 
   if (!guide) {
     return (
       <div className="mx-auto max-w-3xl space-y-4 p-3 sm:p-6">
-        <div>
-          <h1 className="text-xl font-semibold">How To</h1>
-          <p className="text-sm text-muted-foreground">Short guides for every Marketplace tool and Best Friend AI.</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold">How To</h1>
+            <p className="text-sm text-muted-foreground">Short guides for every Marketplace tool and Best Friend AI.</p>
+          </div>
+          {closeBtn}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {HOW_TO_GUIDES.map((g) => (
@@ -43,9 +53,12 @@ const HowToPage = () => {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-3 sm:p-6">
-      <Link to="/how-to" className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-        <ArrowLeft className="h-4 w-4" /> All guides
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/how-to" className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+          <ArrowLeft className="h-4 w-4" /> All guides
+        </Link>
+        {closeBtn}
+      </div>
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           {guide.slug === "synapse-credits" ? <SynapseCreditIcon className="h-7 w-7" /> : <guide.icon className="h-6 w-6" />}
