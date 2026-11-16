@@ -7,6 +7,7 @@ import { boundedPage, purchaseRecordCount, requireExactInventory } from "../_sha
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { measurementManifest, type MeasurementRef } from '../_shared/bundle-measurements.ts';
+import { serviceHandoffHeaders } from '../_shared/service-handoff.ts';
 
 const Input = z.object({ bundle_id: z.string().uuid(), quantity: z.literal(1).default(1),
   streams: z.array(z.string().min(1).max(128)).max(100).nullish(), pay_center_id: z.string().uuid().nullish() });
@@ -188,11 +189,7 @@ Deno.serve(async (req) => {
     const chargeContract = bundleChargeContract(selection.price);
     const synapseRes = await fetch(`${SUPABASE_URL}/functions/v1/synapse-controller`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-      },
+      headers: serviceHandoffHeaders(SUPABASE_SERVICE_ROLE_KEY),
       body: JSON.stringify({
         user_id: userId,
         pay_center_id: body.pay_center_id,

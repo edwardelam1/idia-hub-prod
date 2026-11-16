@@ -1,5 +1,11 @@
 # Roadmap
 
+## Bundle handoff key conflict
+- [x] Replace mixed public/service headers with matching service credentials; retain catalog pricing and controller authorization.
+- [x] All 55 regression tests pass; deployed purchase function and confirmed invalid-token requests return 401; compilation clean.
+- [ ] Live trusted handoff verification — no local service credential or authenticated test session is available; matching header behavior is regression-tested.
+- [ ] Signed-in paid purchase/readback — external unmanaged Supabase supplies no test session.
+
 ## Repeated-ACA inventory correction
 - [x] Distinguish measurement row identity from shared ACA provenance in purchase receipts and report reads; viewer pins exact row IDs.
 - [x] Verify exact source rows and complete ACA lineage before charging; preserve historical receipts and show actionable purchase errors without navigation on total failure.
