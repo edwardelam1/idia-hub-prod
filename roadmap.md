@@ -3,7 +3,9 @@
 ## Enterprise Marketplace production readiness (in order)
 - [x] Foundation: active employee business roles independent of subscriptions; employee-based service provisioning; company-scoped Vulture node management with preserved creator attribution. Twenty regression tests pass; deployed unauthorized create/intake return 401; build passes.
 - [x] Enterprise profile and tenant airlock (unprovisioned services stay hidden): company agreement, buyer requirements, wallet summary, MFA onboarding and organization-isolated gateway controls. Preserve hidden unprovisioned services and zero-PII identity rules.
-- [ ] Company-attributed Vulture billing, credential workspace and receipt-backed cleanroom exports.
+- [ ] Company-attributed Vulture billing: atomic intake and company/pay-center charges on both upload and node paths.
+- [ ] Credential workspace: Protocol API webhook controls alongside existing keys.
+- [ ] Receipt-backed exports: audited provenance downloads; payload cleanroom exports require the existing Liability Shield egress and verified source lineage.
 - [ ] Signed-in enterprise/Vulture acceptance checks — external unmanaged authentication currently supplies no test session.
 - [ ] Review 150 pre-existing Supabase security findings separately before launch; these foundation migrations introduce no remaining findings.
 
