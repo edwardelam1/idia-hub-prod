@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { invokeWithSession } from "@/lib/invoke-with-session";
 import { getBusinessId } from "@/lib/business-access";
+import { selectCreditSource } from "@/lib/credit-source";
 
 const QUARANTINE_BUCKET = "idia-data-quarantine-prod";
 const ACCEPTED = ".json,.csv,.bin,.lora";
@@ -122,8 +123,11 @@ export default function VultureUploader() {
       return;
     }
     const id = crypto.randomUUID();
+    const payment = await selectCreditSource("vulture-upload-payment", {});
+    if (payment === null) return;
+    const billingFolder = payment.pay_center_id ? `billing-paycenter-${payment.pay_center_id}` : "billing-personal";
     const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-    const objectPath = `${user.user_id}/${cjisIsolated ? "cjis" : "standard"}/${new Date().toISOString().slice(0, 10)}/${id}-${safeName}`;
+    const objectPath = `${user.user_id}/${cjisIsolated ? "cjis" : "standard"}/${billingFolder}/${new Date().toISOString().slice(0, 10)}/${id}-${safeName}`;
     setResults((prev) => [{ id, fileName: file.name, status: "uploading" }, ...prev]);
 
     console.info(`[BEGIN: Vulture.QuarantineUpload] Uploading ${file.name} (${file.size} bytes).`);

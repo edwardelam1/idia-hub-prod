@@ -7,7 +7,8 @@
 //   vulture_ledger only — never to mesh_telemetry_events or Marketplace bundles.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLegacyKeyExpired, isNodeKeyExpired, isPiiKey } from "../_shared/vulture-cjis.ts";
-import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
+import { resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
+import { vultureBalance } from "../_shared/vulture-billing.ts";
 import { SECURITY_EVENT_TYPE, parseSecurityObservation, evaluateSecurityObservation } from "../_shared/security-threat-rules.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -157,7 +158,7 @@ Deno.serve(async (req) => {
       return json({ error: "The Vulture is not provisioned for this organization.", trace_id: traceId }, 403);
     }
     if (access.rate > 0) {
-      const balance = await availableCredits(supabase, tenantId, `Vulture.Mesh.${traceId}`);
+      const balance = await vultureBalance(supabase, tenantId, access.businessId, { source: "company", payCenterId: null });
       if (balance < access.rate) {
         console.error(`[VULTURE_INTAKE_ABORTED][Trace: ${traceId}] Insufficient credits: ${balance} < ${access.rate}`);
         return json({
@@ -260,10 +261,12 @@ Deno.serve(async (req) => {
     console.log(`[VULTURE_DB_STAGING_START][Trace: ${traceId}] Writing to vulture_ledger with status 'staged_for_notarization'...`);
     const { data: ledgerRow, error: dbError } = await supabase.from("vulture_ledger").insert({
       trace_id: traceId, node_id: nodeId, tenant_id: tenantId, source: "mesh",
+      business_id: access.businessId, billing_source: "company",
       raw_hash: rawHash, sanitized_hash: sanitizedHash, payload: tagged, cjis_isolated: cjisIsolated,
       record_count: tagged.length, status: "staged_for_notarization",
     }).select("id").single();
     if (dbError) {
+      if (dbError.message.includes("INSUFFICIENT_CREDITS")) return json({ error: "INSUFFICIENT_CREDITS", rate_cr: access.rate, trace_id: traceId }, 402);
       console.error(`[VULTURE_DB_STAGING_ERROR][Trace: ${traceId}] Insert failed: ${dbError.message}`);
       return json({ error: "Storage failure", trace_id: traceId }, 500);
     }
@@ -282,10 +285,7 @@ Deno.serve(async (req) => {
     }
 
     // One charge per committed batch at the organization's rate; keyed to the ledger row so retries never double-bill.
-    const billing = await chargeServiceUsage(supabase, {
-      userId: tenantId, service: "vulture", units: 1, reference: `vulture:${ledgerRow.id}`,
-      description: `The Vulture intake batch (${tagged.length} events) [${access.rate} CR]`,
-    }, `Vulture.Mesh.${traceId}`);
+    const billing = { status: access.rate > 0 ? "charged" : "no_charge", amount: access.rate };
 
     // Analytics fan-out (non-authoritative copy for marketplace aggregates). Never for CJIS data.
     if (cjisIsolated) {
