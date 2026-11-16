@@ -1,5 +1,10 @@
 # Roadmap
 
+## Repeated-ACA inventory correction
+- [ ] Distinguish measurement row identity from shared ACA provenance in purchase receipts and report reads.
+- [ ] Verify exact source rows and complete ACA lineage before charging; preserve historical receipts.
+- [ ] Test the real 289-measurement/two-ACA case and deploy corrections.
+
 ## Exact bundle inventory and contributor reporting
 - [x] Bound full and selected-stream purchases to catalog counts; reject missing or partially verified inventory before billing. Historical receipts remain unchanged.
 - [x] Add receipt-specific de-identified subject labels from canonical ACA ownership, contributor summaries and filtering without exposing identity fields; missing ownership stays unknown.
