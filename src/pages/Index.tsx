@@ -59,10 +59,6 @@ const Index = () => {
     }
   };
 
-  const handleLogin = (role: string) => {
-    setUserRole(role);
-    setCurrentView("app");
-  };
   const handleRealLogin = () => {
     // Auth state change in AuthContext will set user; we just switch view
     setCurrentView("app");
@@ -106,7 +102,13 @@ const Index = () => {
   if (currentView === "splash" && !isAuthenticated) return <SplashScreen onComplete={handleSplashComplete} />;
   if (currentView === "splash" && isLoading) return <SplashScreen onComplete={handleSplashComplete} />;
   if (currentView === "login" && !isAuthenticated)
-    return <LoginScreen onLogin={handleLogin} onRealLogin={handleRealLogin} />;
+    return <LoginScreen onRealLogin={handleRealLogin} />;
+
+  // Never render the app shell without a real Life by IDIA session.
+  if (!isAuthenticated) {
+    if (isLoading) return <SplashScreen onComplete={handleSplashComplete} />;
+    return <LoginScreen onRealLogin={handleRealLogin} />;
+  }
 
   const effectiveRole = user?.role || userRole || "team-member";
   const mustAcceptTerms = isAuthenticated && (!termsAccepted || termsVersion !== TERMS_VERSION);

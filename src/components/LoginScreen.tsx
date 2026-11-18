@@ -4,15 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveOAuthRedirect } from "@/lib/auth-redirect";
 import { usePreAuthCanvas, PRE_AUTH_BG } from "@/hooks/usePreAuthCanvas";
 
 interface LoginScreenProps {
-  onLogin: (role: string) => void;
   onRealLogin?: () => void;
 }
 
@@ -43,7 +40,7 @@ const AppleIcon = () => (
   </svg>
 );
 
-const LoginScreen = ({ onLogin, onRealLogin }: LoginScreenProps) => {
+const LoginScreen = ({ onRealLogin }: LoginScreenProps) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -111,10 +108,6 @@ const LoginScreen = ({ onLogin, onRealLogin }: LoginScreenProps) => {
     }
   };
 
-  const handleQuickLogin = (role: string) => {
-    onLogin(role);
-  };
-
   return (
     <div
       className="fixed inset-0 overflow-y-auto flex min-h-[100dvh] w-full items-center justify-center p-4"
@@ -164,13 +157,7 @@ const LoginScreen = ({ onLogin, onRealLogin }: LoginScreenProps) => {
               </div>
             </div>
 
-            <Tabs defaultValue="standard" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="standard">Standard Login</TabsTrigger>
-                <TabsTrigger value="sso">Enterprise SSO</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="standard" className="space-y-4">
+            <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input
@@ -195,15 +182,7 @@ const LoginScreen = ({ onLogin, onRealLogin }: LoginScreenProps) => {
                 <Button className="w-full" onClick={handleRealLogin} disabled={isSigningIn}>
                   {isSigningIn ? "Signing In..." : "Sign In"}
                 </Button>
-              </TabsContent>
-
-              <TabsContent value="sso" className="space-y-4">
-                <Button variant="outline" className="w-full" onClick={() => handleQuickLogin("organization-admin")}>
-                  <Building2 className="mr-2 h-4 w-4" />
-                  Continue with Enterprise SSO
-                </Button>
-              </TabsContent>
-            </Tabs>
+              </div>
           </CardContent>
         </Card>
       </div>
