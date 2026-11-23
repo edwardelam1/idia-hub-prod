@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { liabilityHeaders } from "../_shared/liability-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,7 +10,7 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, body),
   });
 
 const round4 = (v: number) => Math.round(v * 10000) / 10000;

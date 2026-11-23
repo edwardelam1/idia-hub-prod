@@ -1,5 +1,11 @@
 # Roadmap
 
+## Liability Token consistency and NFT provenance
+- [x] Share receipt-bound token generation and browser-readable headers across AI, Marketplace, API/MCP, Vulture (including uploads) and Trust Utility; preserve intake/export boundaries and sandbox behavior. Utility replay retains stored tokens; intake verification reconstructs the original token.
+- [x] Recognize all recorded NFT mint fields, link real transactions and refresh asynchronous mint results. Confirmed direct-transfer mints persist their transaction; 97 existing mint-flag-only receipts are no longer labeled unminted.
+- [x] 69 regression tests and three Deno tests pass; all nine functions deployed; live invalid-key checks preserve authorization, expose CORS headers without issuing tokens, and mobile sign-in has no runtime errors. Compilation clean.
+- [ ] Signed-in paid AI/API/MCP, provisioned Utility/Vulture intake and provenance UI acceptance — external unmanaged Supabase supplies no session or valid service/node credentials for these flows. Existing flag-only mints have no recorded token ID/transaction to link individually.
+
 ## Bundle handoff key conflict
 - [x] Replace mixed public/service headers with matching service credentials; retain catalog pricing and controller authorization.
 - [x] All 55 regression tests pass; deployed purchase function and confirmed invalid-token requests return 401; compilation clean.

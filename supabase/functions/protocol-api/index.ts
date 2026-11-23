@@ -12,6 +12,7 @@
 // X-IDIA-Environment: sandbox validates exactly like production but charges nothing and stores nothing.
 // Auth: IDIA key in `x-api-key` (or `Authorization: Bearer <idia key>`). Utility routes take
 // Trust Infrastructure keys; Vulture routes take mesh node keys. All data is live — no samples.
+import { liabilityHeaders, liabilityHash, intakeLiabilityHash } from "../_shared/liability-token.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4, usageCost } from "../_shared/service-provisioning.ts";
 import { merkleProof } from "../_shared/vulture-cjis.ts";
@@ -36,8 +37,8 @@ const cors = {
   "Access-Control-Expose-Headers": "x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset, retry-after, idempotent-replayed, x-idia-session-expires",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
-const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", ...extra } });
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}, upstream?: Headers) =>
+  new Response(JSON.stringify(body), { status, headers: liabilityHeaders({ ...cors, "Content-Type": "application/json", ...extra }, body, upstream) });
 const apiError = (status: number, code: string, message: string, trace: string, details?: unknown, resolution_url?: string) =>
   json({ error: { code, message, ...(details ? { details } : {}), ...(resolution_url ? { resolution_url } : {}), trace_id: trace } }, status);
 
@@ -187,6 +188,7 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
   console.log(`[PHASE_END: ${t}.VaultResolution] authorized=${matches.length}`);
 
   let deducted = 0;
+  let liabilityTokenHash: string | null = null;
   if (matches.length > 0) {
     const charge = await chargeServiceUsage(db, {
       userId: owner, service: "utility", units: matches.length, reference: `protocol_api:validate:${owner}:${idem}`,
@@ -210,6 +212,10 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
     }))).select("id, citizen_guid");
     if (error) throw new Error(`stage receipts: ${error.message}`);
     console.log(`[PHASE_END: ${t}.StageReceipts]`);
+    const receiptIds = (rows ?? []).map((r: { id: string }) => r.id).sort();
+    if (receiptIds.length !== matches.length) throw new Error("Incomplete validation receipts");
+    const checksum = await sha256Hex(receiptIds.join("|"));
+    liabilityTokenHash = await liabilityHash(owner, new Date().toISOString(), checksum);
     matches.forEach((m, k) => {
       results[m.index].guid = m.guid;
       results[m.index].liability_receipt_id = rows?.[k]?.id ?? null;
@@ -218,6 +224,8 @@ async function utilityValidate(req: Request, db: Db, key: string, t: string) {
 
   const remaining = round4(await availableCredits(db, owner, t));
   const response = {
+    liability_token_hash: liabilityTokenHash,
+    receipt_scope: "identity_validation_only",
     status: "success",
     meta: { total_targets: normalized.length, opted_in: matches.length, opted_out_default_deny: normalized.length - matches.length },
     billing: { rate_per_target: round4(access.rate), synapse_credits_deducted: deducted, remaining_balance: remaining },
@@ -376,13 +384,15 @@ async function vultureIngest(req: Request, db: Db, key: string, t: string) {
   return json({
     status: "accepted_for_sanitization",
     batch_id: out.ledger_id,
+    liability_token_hash: out.liability_token_hash,
+    receipt_scope: "intake_only",
     records_committed: out.events_committed,
     sanitized_hash: out.sanitized_hash,
     cjis_isolated: out.cjis_isolated,
     billing: { rate_cr: out.billing?.rate_cr ?? 0, synapse_credits_deducted: out.billing?.amount_cr ?? 0, status: out.billing?.status },
     verification_url: `${base.origin}${base.pathname.replace(/\/v1\/vulture\/ingest$/, "")}/v1/vulture/verify/${out.ledger_id}`,
     trace_id: out.trace_id,
-  }, 202);
+  }, 202, {}, res.headers);
 }
 
 async function vultureVerify(db: Db, key: string, batchId: string, t: string) {
@@ -399,6 +409,8 @@ async function vultureVerify(db: Db, key: string, batchId: string, t: string) {
   console.log(`[PHASE_END: ${t}.VultureVerify.Ledger] status=${row.status}`);
 
   const base = {
+    liability_token_hash: await intakeLiabilityHash(row),
+    receipt_scope: "intake_only",
     batch_id: row.id,
     sanitization_report: { records_processed: row.record_count, sanitized_hash: hex0x(row.sanitized_hash) },
     ingested_at: row.created_at,

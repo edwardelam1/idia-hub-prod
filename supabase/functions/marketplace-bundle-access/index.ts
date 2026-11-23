@@ -7,6 +7,7 @@ import { boundedPage, purchaseRecordCount, requireExactInventory } from "../_sha
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { measurementManifest, type MeasurementRef } from '../_shared/bundle-measurements.ts';
+import { liabilityHeaders } from "../_shared/liability-token.ts";
 import { serviceHandoffHeaders } from '../_shared/service-handoff.ts';
 
 const Input = z.object({ bundle_id: z.string().uuid(), quantity: z.literal(1).default(1),
@@ -231,6 +232,8 @@ Deno.serve(async (req) => {
         bundle_id: bundle.bundle_id,
         bundle_title: bundle.title,
         fee_cr: synapsePayload.fee,
+        liability_token_hash: synapsePayload.liability_token_hash,
+        digiramp_anchor_id: synapsePayload.digiramp_anchor_id,
         reference_id: synapsePayload.reference_id,
         egress_log_id: synapsePayload.egress_log_id,
         synapse_ledger_entry_id: synapsePayload.synapse_ledger_entry_id,
@@ -239,7 +242,7 @@ Deno.serve(async (req) => {
         streams: selection.streams,
         quoted_price_cr: selection.price,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, synapsePayload, synapseRes.headers) },
     );
   } catch (err: any) {
     console.info("[BEGIN: MarketplaceBundleAccess.Request.Stall]");

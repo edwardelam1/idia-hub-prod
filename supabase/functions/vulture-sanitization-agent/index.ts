@@ -5,6 +5,7 @@
 // or Marketplace bundles. The ledger row is claimed before any fan-out so trigger + client
 // dispatch of the same object can never double-ingest.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { liabilityHeaders, intakeLiabilityHash } from "../_shared/liability-token.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { isCjisUploadPath, isPiiKey } from "../_shared/vulture-cjis.ts";
 import { resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
@@ -18,7 +19,7 @@ const MANIFEST_BUCKET = "rehabilitated-manifests";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const respond = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, body) });
 
 async function sha256Hex(input: Uint8Array | string): Promise<string> {
   const data = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -140,11 +141,11 @@ Deno.serve(async (req) => {
     // ---- Idempotency: already ingested? ----
     console.info("[BEGIN: Vulture.IdempotencyCheck]");
     const { data: existing, error: exErr } = await supabase.from("vulture_ledger")
-      .select("id, record_count, sanitized_hash, raw_hash").eq("source", "upload").eq("original_file_name", fileName).maybeSingle();
+      .select("id, tenant_id, created_at, record_count, sanitized_hash, raw_hash").eq("source", "upload").eq("original_file_name", fileName).maybeSingle();
     if (exErr) throw exErr;
     console.info(`[END: Vulture.IdempotencyCheck] existing=${!!existing}`);
     if (existing) {
-      return respond({ ok: true, duplicate: true, records: existing.record_count, originalHash: existing.raw_hash, sanitizedHash: existing.sanitized_hash, cjis_isolated: cjis });
+      return respond({ ok: true, duplicate: true, ledger_id: existing.id, liability_token_hash: await intakeLiabilityHash(existing), receipt_scope: "intake_only", records: existing.record_count, originalHash: existing.raw_hash, sanitizedHash: existing.sanitized_hash, cjis_isolated: cjis });
     }
 
     // ---- Organization provisioning + rate (set by C-suite per business) ----
@@ -234,12 +235,16 @@ Deno.serve(async (req) => {
       record_count: tagged.length,
       cjis_isolated: cjis,
       status: "staged_for_notarization",
-    }).select("id").single();
+    }).select("id, tenant_id, created_at, sanitized_hash").single();
     if (stageErr) {
       if (stageErr.message.includes("INSUFFICIENT_CREDITS")) return respond({ error: "Not enough Synapse Credits.", code: "INSUFFICIENT_CREDITS" }, 402);
       if ((stageErr as any).code === "23505") {
         console.info("[END: Vulture.StagingLedgerCommit] concurrent dispatch already claimed this object");
-        return respond({ ok: true, duplicate: true, records: tagged.length, originalHash, sanitizedHash, cjis_isolated: cjis });
+        const { data: committed, error: lookupError } = await supabase.from("vulture_ledger")
+          .select("id, tenant_id, created_at, record_count, sanitized_hash, raw_hash")
+          .eq("source", "upload").eq("original_file_name", fileName).eq("tenant_id", owner).single();
+        if (lookupError) throw lookupError;
+        return respond({ ok: true, duplicate: true, ledger_id: committed.id, liability_token_hash: await intakeLiabilityHash(committed), receipt_scope: "intake_only", records: committed.record_count, originalHash: committed.raw_hash, sanitizedHash: committed.sanitized_hash, cjis_isolated: cjis });
       }
       throw stageErr;
     }
@@ -303,6 +308,7 @@ Deno.serve(async (req) => {
 
     console.info("[END: Vulture.Handler]");
     return respond({
+      ledger_id: ledgerRow.id, liability_token_hash: await intakeLiabilityHash(ledgerRow), receipt_scope: "intake_only",
       ok: true, records: tagged.length, originalHash, sanitizedHash, cjis_isolated: cjis,
       billing: { status: billing.status, amount_cr: billing.amount ?? 0, rate_cr: access.rate },
     });

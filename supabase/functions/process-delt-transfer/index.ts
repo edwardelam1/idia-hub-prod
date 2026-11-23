@@ -1,3 +1,4 @@
+import { liabilityHeaders, liabilityHash } from "../_shared/liability-token.ts";
 import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -139,7 +140,7 @@ serve(async (req) => {
     const batchChecksum = await sha256(sortedIds.join("|"));
 
     // 4. Generate liability_token_hash = SHA-256 of {client_id}|{timestamp}|{batch_checksum}
-    const liabilityTokenHash = await sha256(`${normalizedClientId}|${timestamp}|${batchChecksum}`);
+    const liabilityTokenHash = await liabilityHash(normalizedClientId, timestamp, batchChecksum);
 
     // 5. Generate DigiRAMP anchor (internal cryptographic anchor)
     const digiRampAnchorId = "0x" + (await sha256(`${liabilityTokenHash}|${timestamp}`));
@@ -256,6 +257,10 @@ serve(async (req) => {
         }
 
         blockchainReceiptHash = hash;
+        const { error: mintSaveError } = await adminClient.from("egress_logs").update({
+          nft_minted: true, nft_mint_tx_hash: hash, nft_minted_at: new Date().toISOString(),
+        }).eq("id", egressResult.data.id);
+        if (mintSaveError) console.error("[LiabilityReceipt] Confirmed mint persistence failed:", mintSaveError.message);
         console.info(`[END: ${currentStep}] Liability receipt locked on-chain. TX: ${blockchainReceiptHash}`);
       }
     } catch (mintError: any) {
@@ -282,7 +287,7 @@ serve(async (req) => {
         api_header: `X-IDIA-LIABILITY-TOKEN: LT-${liabilityTokenHash}`,
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, { liability_token_hash: liabilityTokenHash }),
       },
     );
   } catch (error: any) {

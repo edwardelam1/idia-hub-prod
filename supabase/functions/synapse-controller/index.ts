@@ -1,3 +1,4 @@
+import { liabilityHeaders, liabilityHash } from "../_shared/liability-token.ts";
 import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getRoute } from "../_shared/payAppRouting.ts";
@@ -297,7 +298,7 @@ Deno.serve(async (req) => {
     const timestamp = new Date().toISOString();
     const sortedIds = manifest ? manifest.records.map(row => JSON.stringify([manifest.source, row.id, row.aca_hash_key])).sort() : [...verifiedHashes].sort();
     const batchChecksum = await sha256(sortedIds.join("|"));
-    const liabilityTokenHash = await sha256(`${client_id}|${timestamp}|${batchChecksum}`);
+    const liabilityTokenHash = await liabilityHash(client_id, timestamp, batchChecksum);
     const digiRampAnchorId = "0x" + (await sha256(`${liabilityTokenHash}|${timestamp}`));
     const referenceId = `SYN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
@@ -478,7 +479,7 @@ Deno.serve(async (req) => {
         settlement_status: "queued",
       }),
       {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, { liability_token_hash: liabilityTokenHash }),
       },
     );
   } catch (error: any) {

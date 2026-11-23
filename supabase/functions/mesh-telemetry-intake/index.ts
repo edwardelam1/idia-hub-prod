@@ -5,6 +5,7 @@
 //   append-only vulture_ledger row with status 'staged_for_notarization'.
 //   CJIS-isolated deliveries (node flag or payload `cjis_isolated: true`) are written to
 //   vulture_ledger only — never to mesh_telemetry_events or Marketplace bundles.
+import { liabilityHeaders, intakeLiabilityHash } from "../_shared/liability-token.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { isLegacyKeyExpired, isNodeKeyExpired, isPiiKey } from "../_shared/vulture-cjis.ts";
 import { resolveServiceAccess, round4 } from "../_shared/service-provisioning.ts";
@@ -26,7 +27,7 @@ const TS_KEYS = new Set(["timestamp", "created_at", "date", "datetime", "event_t
 const INJECTION_RE = /<\s*\/?\s*script\b|javascript:|on\w+\s*=|\$\{|;\s*(drop|delete|truncate|update|insert)\s|--\s|\/\*|\u0000/i;
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, body) });
 
 async function sha256Hex(v: string | Uint8Array) {
   const data = typeof v === "string" ? new TextEncoder().encode(v) : v;
@@ -264,7 +265,7 @@ Deno.serve(async (req) => {
       business_id: access.businessId, billing_source: "company",
       raw_hash: rawHash, sanitized_hash: sanitizedHash, payload: tagged, cjis_isolated: cjisIsolated,
       record_count: tagged.length, status: "staged_for_notarization",
-    }).select("id").single();
+    }).select("id, tenant_id, created_at, sanitized_hash").single();
     if (dbError) {
       if (dbError.message.includes("INSUFFICIENT_CREDITS")) return json({ error: "INSUFFICIENT_CREDITS", rate_cr: access.rate, trace_id: traceId }, 402);
       console.error(`[VULTURE_DB_STAGING_ERROR][Trace: ${traceId}] Insert failed: ${dbError.message}`);
@@ -310,7 +311,10 @@ Deno.serve(async (req) => {
     if (legacyKeyId) await supabase.from("api_keys").update({ last_used_at: now }).eq("id", legacyKeyId);
 
     console.log(`[VULTURE_INTAKE_COMPLETE][Trace: ${traceId}] Ingestion completed in ${Date.now() - startTime}ms. Receipt emitted.`);
+    const liabilityTokenHash = await intakeLiabilityHash(ledgerRow);
     return json({
+      liability_token_hash: liabilityTokenHash,
+      receipt_scope: "intake_only",
       status: "staged_for_notarization", ledger_id: ledgerRow.id, trace_id: traceId, node_id: nodeId,
       events_committed: tagged.length, raw_hash: rawHash, sanitized_hash: sanitizedHash, cjis_isolated: cjisIsolated,
       security_observations: securityObservationStatus,

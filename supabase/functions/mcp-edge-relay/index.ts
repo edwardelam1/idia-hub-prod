@@ -16,6 +16,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { liabilityHeaders } from "../_shared/liability-token.ts";
+import { serviceHandoffHeaders } from "../_shared/service-handoff.ts";
 import { TOOL_ROUTES } from "../_shared/edge-map.ts";
 import { sanitizeArgs } from "../_shared/mcp_sanitizer.ts";
 import {
@@ -44,11 +46,11 @@ interface JsonRpcRequest {
   params?: { name?: string; arguments?: Record<string, unknown> };
 }
 
-function rpcResponse(id: any, result: any, error: any = null) {
+function rpcResponse(id: any, result: any, error: any = null, receipt?: unknown, upstream?: Headers) {
   const payload: Record<string, any> = { jsonrpc: "2.0", id: id ?? null };
   if (error) payload.error = error;
   else payload.result = result;
-  return new Response(JSON.stringify(payload), { status: 200, headers: corsHeaders });
+  return new Response(JSON.stringify(payload), { status: 200, headers: liabilityHeaders(corsHeaders, receipt, upstream) });
 }
 
 async function sha256Hex(input: string): Promise<string> {
@@ -160,7 +162,7 @@ serve(async (req) => {
       .select("tools")
       .eq("user_id", userId)
       .maybeSingle();
-    const tools = (Array.isArray(row?.tools) ? (row!.tools as any[]) : [])
+    const tools = (Array.isArray(row?.tools) ? (row?.tools as any[]) : [])
       .filter((t) => t && t.enabled !== false && TOOL_ROUTES[t.name])
       .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
     console.log(`[mcp-edge-relay][${reqId}] END tools-list count=${tools.length}`);
@@ -238,7 +240,7 @@ serve(async (req) => {
     .select("tools")
     .eq("user_id", userId)
     .maybeSingle();
-  const manifestTools: any[] = Array.isArray(manifestRow?.tools) ? (manifestRow!.tools as any[]) : [];
+  const manifestTools: any[] = Array.isArray(manifestRow?.tools) ? (manifestRow?.tools as any[]) : [];
   const userTool = manifestTools.find((t) => t?.name === toolName);
   if (!userTool || userTool.enabled === false) {
     console.log(`[mcp-edge-relay][${reqId}] END tool-enabled-check REJECT not-enabled`);
@@ -282,10 +284,13 @@ serve(async (req) => {
   const startedAt = performance.now();
   try {
     console.log(`[mcp-edge-relay][${reqId}] START downstream-invoke fn=${targetFn}`);
-    const { data, error } = await supabase.functions.invoke(targetFn, {
-      body: cleanArgs,
-      headers: injectTraceHeaders(traceCtx),
+    const downstream = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${targetFn}`, {
+      method: "POST",
+      headers: { ...serviceHandoffHeaders((Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? ""), ...injectTraceHeaders(traceCtx) },
+      body: JSON.stringify(cleanArgs),
     });
+    const data = await downstream.json();
+    const error = downstream.ok ? null : { message: typeof data?.error === "string" ? data.error : "Downstream request rejected" };
     const durationMs = Math.round(performance.now() - startedAt);
     if (error) {
       console.log(`[mcp-edge-relay][${reqId}] END downstream-invoke ERROR ${error.message}`);
@@ -351,7 +356,7 @@ serve(async (req) => {
     );
     return rpcResponse(id, {
       content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data) }],
-    });
+    }, null, data?.receipt ?? data, downstream.headers);
   } catch (err: any) {
     console.log(`[mcp-edge-relay][${reqId}] ERROR downstream-invoke unhandled ${err?.message}\n${err?.stack ?? ""}`);
     deferTelemetry(

@@ -20,6 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { liabilityNft } from "@/lib/liability-nft";
 import { PROTOCOL } from "@/config/contracts";
 
 interface ProvenanceLog {
@@ -33,7 +34,7 @@ interface ProvenanceLog {
   client_id: string;
   user_id?: string;
   synapse_ledger_entry_id?: string | null;
-  nft_token_id?: string | null;
+  nft_token_id?: string | number | null;
   nft_minted?: boolean | null;
   nft_mint_tx_hash?: string | null;
   on_chain_status?: string | null;
@@ -73,20 +74,14 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
     queryKey: ["buyer-wallet", userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("wallet_address").eq("id", userId!).maybeSingle();
+      if (!userId) return null;
+      const { data, error } = await supabase.from("profiles").select("wallet_address").eq("id", userId).maybeSingle();
       if (error) throw error;
       return (data?.wallet_address as string | null) ?? null;
     },
   });
 
-  /** Link to the exact minted token when known, otherwise the wallet's collection. */
-  const nftUrl = (log: ProvenanceLog) => {
-    if (log.nft_mint_tx_hash) return `https://basescan.org/tx/${log.nft_mint_tx_hash}`;
-    if (log.nft_token_id) return `https://basescan.org/token/${liabilityContract}?a=${log.nft_token_id}`;
-    return walletAddress
-      ? `https://basescan.org/token/${liabilityContract}?a=${walletAddress}`
-      : `https://basescan.org/token/${liabilityContract}`;
-  };
+  const nftDetails = (log: ProvenanceLog) => liabilityNft(log, liabilityContract, walletAddress);
 
   const collectionUrl = walletAddress
     ? `https://basescan.org/token/${liabilityContract}?a=${walletAddress}`
@@ -100,14 +95,8 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
     if (!userId) return;
 
     const channel = supabase
-      .channel("egress-logs-realtime")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "egress_logs" }, (payload) => {
-        queryClient.setQueryData<ProvenanceLog[]>(["provenance-logs", userId], (old = []) => {
-          const newLog = payload.new as ProvenanceLog;
-          if (newLog.user_id && newLog.user_id !== userId) return old;
-          if (old.some((l) => l.id === newLog.id)) return old;
-          return [newLog, ...old];
-        });
+      .channel(`egress-logs-${userId}-${crypto.randomUUID()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "egress_logs", filter: `user_id=eq.${userId}` }, (payload) => {
         queryClient.invalidateQueries({ queryKey: ["provenance-logs", userId] });
       })
       .subscribe();
@@ -149,7 +138,8 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
     queryKey: ["provenance-logs", userId, receiptId],
     queryFn: async () => {
       console.info("[PHASE_START: EgressLogs.Query] Loading user receipts.");
-      let query = supabase.from("egress_logs").select(LOG_COLUMNS).order("created_at", { ascending: false });
+      if (!userId) return [];
+      let query = supabase.from("egress_logs").select(LOG_COLUMNS).eq("user_id", userId).order("created_at", { ascending: false });
       query = receiptId ? query.eq("id", receiptId).limit(1) : query.limit(500);
       const { data, error } = await query;
 
@@ -167,6 +157,7 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
       return (data || []) as unknown as ProvenanceLog[];
     },
     enabled: !!userId,
+    refetchInterval: 30_000,
   });
 
   const ledgerIds = useMemo(
@@ -235,7 +226,8 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
         (log) =>
           (log.liability_token_hash && log.liability_token_hash.toLowerCase().includes(lowerSearch)) ||
           (log.digiramp_anchor_id && log.digiramp_anchor_id.toLowerCase().includes(lowerSearch)) ||
-          (log.nft_token_id && log.nft_token_id.toLowerCase().includes(lowerSearch)) ||
+          (log.nft_token_id != null && String(log.nft_token_id).toLowerCase().includes(lowerSearch)) ||
+          (log.nft_mint_tx_hash && log.nft_mint_tx_hash.toLowerCase().includes(lowerSearch)) ||
           (log.aca_record_references &&
             log.aca_record_references.some((ref) => ref.toLowerCase().includes(lowerSearch))),
       );
@@ -391,7 +383,8 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
             filteredAndSortedLogs.map((log, index) => {
               const acaRefs = log.aca_record_references || [];
               const spend = receiptSpend(log);
-              const minted = Boolean(log.nft_token_id);
+              const nft = nftDetails(log);
+              const minted = nft.minted;
               const records = recordsConsumed(log);
               const fields = [
                 { key: "token", label: "Liability token", value: log.liability_token_hash },
@@ -449,12 +442,12 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                       <dd className="min-w-0 break-all font-mono text-[10px] leading-4">
                         {minted ? (
                           <a
-                            href={nftUrl(log)}
+                            href={nft.url}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
                           >
-                            #{log.nft_token_id}
+                            {nft.label}
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         ) : (
@@ -471,11 +464,11 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                           </span>
                         )}
                       </dd>
-                      {minted && (
+                      {minted && (nft.tokenId || nft.txHash) && (
                         <CopyButton
                           copyKey={`${log.id}:nft`}
-                          value={String(log.nft_token_id)}
-                          label="Liability NFT token id"
+                          value={nft.tokenId ?? nft.txHash ?? ""}
+                          label={nft.tokenId ? "Liability NFT token id" : "Liability NFT transaction"}
                           className="h-9 w-9"
                           iconClassName="h-3.5 w-3.5"
                         />
@@ -514,7 +507,8 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                 filteredAndSortedLogs.map((log) => {
                   const acaRefs = log.aca_record_references || [];
                   const spend = receiptSpend(log);
-                  const minted = Boolean(log.nft_token_id);
+                  const nft = nftDetails(log);
+                  const minted = nft.minted;
                   const records = recordsConsumed(log);
                   const mainRow = (
                     <TableRow
@@ -564,20 +558,20 @@ const ProvenanceAuditLog = ({ clientId }: { clientId?: string }) => {
                         {minted ? (
                           <div className="flex items-center gap-2">
                             <a
-                              href={nftUrl(log)}
+                              href={nft.url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 font-mono text-xs text-primary underline-offset-2 hover:underline"
                             >
-                              #{log.nft_token_id}
+                              {nft.label}
                               <ExternalLink className="h-3 w-3" />
                             </a>
-                            <CopyButton
+                            {(nft.tokenId || nft.txHash) && <CopyButton
                               copyKey={`${log.id}:nft`}
-                              value={String(log.nft_token_id)}
-                              label="Liability NFT token id"
+                              value={nft.tokenId ?? nft.txHash ?? ""}
+                              label={nft.tokenId ? "Liability NFT token id" : "Liability NFT transaction"}
                               iconClassName="h-3 w-3"
-                            />
+                            />}
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">

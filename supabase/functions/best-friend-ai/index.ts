@@ -1,4 +1,5 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { liabilityHeaders, receiptToken } from "../_shared/liability-token.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -1210,6 +1211,7 @@ serve(async (req) => {
     // Synapse receipt below for the data access.
     if (acaDirectResponse) {
       const aiResponse = normalizeOutput(acaDirectResponse, detectedAgent);
+      let acaReceipt: Record<string, unknown> | null = null;
 
       // Receipt for ACA introspection (data access counts as consumption).
       if (operatorId && acaTouched) {
@@ -1218,7 +1220,7 @@ serve(async (req) => {
           const acaRef = acaIntent.hash
             ? [acaIntent.hash]
             : [`aca-list-${new Date().toISOString().slice(0, 10)}`];
-          await fetch(synapseUrl, {
+          const acaRes = await fetch(synapseUrl, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -1234,7 +1236,11 @@ serve(async (req) => {
               location_string: normalizedLocationString,
             }),
           });
-          consumedReceipt = acaRef;
+          const payload = await acaRes.json();
+          if (acaRes.ok && payload.success) {
+            acaReceipt = payload;
+            consumedReceipt = acaRef;
+          }
         } catch (synErr: any) {
           console.error(`[BestFriendAI.AcaReceipt.Stall] ${synErr.message}`);
         }
@@ -1249,9 +1255,11 @@ serve(async (req) => {
           persona: "Best Friend",
           activeAgent: "GENERAL_NAVIGATOR",
           aca_mode: acaIntent.mode,
+          receipt: acaReceipt,
+          liability_token: receiptToken(acaReceipt),
           consumed_records: consumedReceipt,
         }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        { headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, acaReceipt) },
       );
     }
 
@@ -1447,14 +1455,14 @@ serve(async (req) => {
       orchestratorPlan: plan,
       consumed_records: consumedReceipt,
       receipt: synapseReceipt,
-      liability_token: synapseReceipt?.digiramp_anchor_id ?? synapseReceipt?.liability_token_hash ?? null,
+      liability_token: receiptToken(synapseReceipt),
     };
     console.info("[END: BestFriendAI.ResponseCompilation] Payload ready.");
 
     console.info("[END: BestFriendAI.RequestGate] Closing HTTP transaction cleanly.");
     logApiMetric(200, undefined, operatorId);
     return new Response(JSON.stringify(finalPayload), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, synapseReceipt),
     });
   } catch (error: any) {
     console.info(
