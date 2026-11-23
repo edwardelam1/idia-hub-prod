@@ -12,7 +12,7 @@ import { uploadPayment, vultureBalance } from "../_shared/vulture-billing.ts";
 import { tokenAssuranceLevel } from "../_shared/vulture-cjis.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!;
 const BUCKET = "idia-data-quarantine-prod";
 const MANIFEST_BUCKET = "rehabilitated-manifests";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

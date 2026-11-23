@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   try {
     const caller = await resolveCaller(req, t);
     if (!caller || (caller.kind !== "service" && caller.kind !== "internal" && caller.kind !== "privileged_user")) return denied(req, 401);
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!);
 
     console.log(`[PHASE_START: ${t}.Retries]`);
     const { data: due, error: dErr } = await db.from("api_webhook_deliveries")

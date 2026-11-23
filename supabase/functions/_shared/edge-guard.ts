@@ -49,7 +49,7 @@ export async function resolveCaller(
 ): Promise<Caller | null> {
   console.log(`[${scope}][AUTH][STEP_START] resolving caller`);
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const serviceKey = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
   const internalSecret = Deno.env.get("INTERNAL_WEBHOOK_SECRET") ?? "";
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
 

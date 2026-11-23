@@ -10,7 +10,7 @@ import { z } from "npm:zod@3";
 import { nodeKeyExpiry, tokenAssuranceLevel } from "../_shared/vulture-cjis.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SERVICE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
 
 const IP_RE = /^[0-9a-fA-F:.]+(\/\d{1,3})?$/;
 const IpList = z.array(z.string().trim().regex(IP_RE)).max(32);

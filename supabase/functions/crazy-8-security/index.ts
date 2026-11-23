@@ -339,7 +339,7 @@ Deno.serve(async (req) => {
     const { agent, action, data } = body ?? {};
     log("PARSE", "END", { agent, action, caller: caller.kind });
 
-    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false } });
+    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "", { auth: { persistSession: false } });
 
     // The legacy once-a-minute pulse carried no data; it is acknowledged and ignored.
     if (action === "maintenance_pulse") { log("REQUEST", "END", "pulse ignored"); return json({ success: true, skipped: "maintenance_pulse_retired" }); }

@@ -69,7 +69,7 @@ serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "POST only" });
 
   const url = Deno.env.get("SUPABASE_URL");
-  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const svc = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   const rpcUrl = Deno.env.get("ALCHEMY_BASE_RPC_URL");
   let relayer = Deno.env.get("LIFE_RELAYER_ADDRESS");
   if (!relayer) {

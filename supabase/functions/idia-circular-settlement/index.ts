@@ -347,7 +347,7 @@ async function executeSettlement(payoutData: any, runCorrelationId: string): Pro
     currentStep = "SUPABASE_CLIENT_INIT";
     console.info(`[BEGIN: ${currentStep}] Instantiating Supabase client payload...`);
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabaseKey = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
 
     if (!supabaseUrl || !supabaseKey) {
       console.error(

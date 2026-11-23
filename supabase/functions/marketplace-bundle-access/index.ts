@@ -14,7 +14,7 @@ const Input = z.object({ bundle_id: z.string().uuid(), quantity: z.literal(1).de
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? '';
 const SUPABASE_PUBLISHABLE_KEY = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? '';
+const SUPABASE_SERVICE_ROLE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? '';
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

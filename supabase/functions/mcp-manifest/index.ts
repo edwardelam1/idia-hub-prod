@@ -66,7 +66,7 @@ serve(async (req) => {
     console.log(`[mcp-manifest][${reqId}] START api-key-prefix-lookup`);
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "",
     );
 
     const { data: candidates, error: lookupErr } = await supabase

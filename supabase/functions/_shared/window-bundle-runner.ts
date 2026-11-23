@@ -27,7 +27,7 @@ export interface RunOptions {
  */
 export async function runWindowedBundleGeneration({ source, label, contributorKey }: RunOptions) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const serviceKey = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
   const supabase = createClient(supabaseUrl, serviceKey);
 
   console.info(`[BEGIN: ${label}.DB.WindowedAggregates]`);

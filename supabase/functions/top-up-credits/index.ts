@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
 
     stage = "INIT_ADMIN_CLIENT";
     console.log(`[BEGIN: ${stage}]`);
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!);
     const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return new Response(JSON.stringify({ error: "Authentication required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const { data: authData, error: authError } = await supabase.auth.getUser(token);

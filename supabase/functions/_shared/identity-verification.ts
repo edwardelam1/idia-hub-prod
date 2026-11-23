@@ -72,7 +72,7 @@ export async function handleIdentityVerificationIntake(req: Request, functionNam
   try {
     if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
     const vaultKey = Deno.env.get("WIX_SECURE_API_KEY");
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!);
 
     console.log(`[PHASE_START: ${tag}.ApiKeyAuth] Validating verification credential.`);
     const presentedKey = req.headers.get("x-api-key") ?? "";

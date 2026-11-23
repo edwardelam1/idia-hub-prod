@@ -12,7 +12,7 @@ import { vultureBalance } from "../_shared/vulture-billing.ts";
 import { SECURITY_EVENT_TYPE, parseSecurityObservation, evaluateSecurityObservation } from "../_shared/security-threat-rules.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_EVENTS = 500;
 

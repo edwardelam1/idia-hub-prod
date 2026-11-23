@@ -13,7 +13,7 @@ import { corsFor, denied, resolveCaller } from "../_shared/edge-guard.ts";
 import { anchorCalldata, merkleRoot } from "../_shared/vulture-cjis.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!;
 const MAX_LEAVES = 512;
 const SCOPE = "VULTURE_NOTARY";
 

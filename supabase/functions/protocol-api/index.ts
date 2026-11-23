@@ -20,7 +20,7 @@ import { featureRoute } from "../_shared/feature-feeds.ts";
 import { RECEIPT_PAGE_MAX, decodeCursor, encodeCursor, keysetFilter, parseLimit } from "../_shared/receipt-cursor.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SERVICE_KEY = (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!;
 const IDENTITY_VAULT_URL = "https://thebigidia.com/_functions/resolveIdentityGuid";
 const RESOLUTION_URL = "https://hub.thebigidia.com/billing";
 export const MAX_TARGETS = 1000;

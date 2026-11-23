@@ -10,7 +10,7 @@ Deno.serve(async req => {
   try {
     const caller = await resolveCaller(req, 'SecurityCoverage', { allowPlainUsers: true });
     if (!caller) return denied(req, 401);
-    const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', (Deno.env.get('IDIA_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) ?? '');
     const coverage = await Promise.all(SECURITY_KINDS.map(async kind => {
       console.log('[SecurityCoverage][QUERY][PHASE_START]', { kind });
       const { data, error } = await db.from('security_threat_observations').select('observed_at').eq('observation_kind', kind).order('observed_at', { ascending: false }).limit(1);
