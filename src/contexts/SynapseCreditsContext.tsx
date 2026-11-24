@@ -48,7 +48,7 @@ export const SynapseCreditsProvider = ({ children }: { children: React.ReactNode
       console.log("[TRACE: Synapse.Engine] Raw Payload:", vault);
 
       // 2. GAS DISCOVERY: Interrogating Computational Silo (RPC)
-      const { data: gasBalance, error: gasError } = await supabase.rpc("get_synapse_balance", { uid: activeId });
+      const { data: gasBalance, error: gasError } = await supabase.rpc("get_hub_balance", { uid: activeId });
       if (gasError) console.warn(`[WARNING: Synapse.Engine] Gas RPC Stall: ${gasError.message}`);
 
       // 3. USAGE AUDIT: Calculating Consumption Burn

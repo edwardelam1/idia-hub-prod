@@ -279,7 +279,7 @@ Deno.serve(async (req) => {
     // Contract-priced services (organization rates set by C-suite) send an exact fee.
     // Only trusted server callers may override; signed-in users always get the dynamic fee.
     const fixedFee = Number(body?.fixed_fee_cr);
-    const useFixedFee = (caller.kind === "service" || caller.kind === "internal") && Number.isFinite(fixedFee) && fixedFee > 0;
+    const useFixedFee = !FLAT_FEE_INTENTS.has(intent_type) && (caller.kind === "service" || caller.kind === "internal") && Number.isFinite(fixedFee) && fixedFee > 0;
     const feeCR = useFixedFee ? round4(fixedFee) : dynamicFee.feeCR;
     if (useFixedFee) console.log(`[SYNAPSE_CONTROLLER:FIXED_FEE] intent=${intent_type} fee=${feeCR} CR`);
     console.log(
@@ -292,7 +292,6 @@ Deno.serve(async (req) => {
       if (error) throw new Error("Not authorized to spend from this pay center");
     }
     const totalSynapseDeduction = -feeCR;
-    const fiatEquivalentValue = feeCR * 0.75;
 
     // 3. CRYPTOGRAPHIC TOKEN GENERATION
     const timestamp = new Date().toISOString();
@@ -357,74 +356,14 @@ Deno.serve(async (req) => {
     // Update global consumedReceipt
     consumedReceipt = verifiedHashes;
 
-    // 5. POSTGRES FIREWALL HANDOFF — insert into settlement_queue and exit.
-    // Postgres fires the database webhook to idia-circular-settlement, fully
-    // insulating the child's EdgeRuntime.waitUntil() from this parent isolate's
-    // TCP teardown (no more EarlyDrop cascade).
-    const payoutData = {
-      total_fiat_amount: fiatEquivalentValue,
-      buyer_id: user_id,
-      payment_reference: referenceId,
-          contributing_users: contributingUsers,
-      location_string: normalizedLocationString,
-      intent_metadata: { intent_type, sector: sectorLabel },
-    };
-
-    console.info(
-      `[BEGIN: Controller.QueueInsert] Routing payload to Postgres Firewall for Reference: ${referenceId}`,
-    );
-
-    let handoffAccepted = false;
-    try {
-      const { error: queueError } = await adminClient
-        .from("settlement_queue")
-        .insert({
-          reference_id: referenceId,
-          payload: payoutData,
-        });
-
-      if (queueError) throw queueError;
-
-      console.info(`[END: Controller.QueueInsert] Payload successfully isolated in database.`);
-      handoffAccepted = true;
-    } catch (queueError: any) {
-      console.error(
-        `🚨 [FATAL STALL: Controller.QueueInsert] Failed to write to settlement_queue: ${queueError?.message ?? String(queueError)}. egress_logs intentionally left unlinked for audit.`,
-      );
-    }
-
-    // 6. LINK EGRESS TO LEDGER — only on successful handoff.
-    if (handoffAccepted) {
-      const { error: linkError } = await adminClient
-        .from("egress_logs")
-        .update({ synapse_ledger_entry_id: ledgerResult.data.id })
-        .eq("id", egressResult.data.id);
-      if (linkError) {
-        console.error(
-          `🚨 [HANDOFF: settlement] egress link failed reference=${referenceId} :: ${linkError.message}`,
-        );
-      } else {
-        console.info(
-          `[HANDOFF: settlement] egress_logs linked reference=${referenceId} ledger_entry=${ledgerResult.data.id} egress_id=${egressResult.data.id}`,
-        );
-      }
-
-      // Telemetry: explicitly stamp settled_at so packets always carry both
-      // created_at and settled_at for downstream network-delivery parsing.
-      console.log("[HUB_TELEMETRY][INGEST][START] Capturing processing latency for runtime thread...");
-      try {
-        const { error: settledError } = await adminClient
-          .from("egress_logs")
-          .update({ settled_at: new Date().toISOString() })
-          .eq("id", egressResult.data.id);
-        if (settledError) throw settledError;
-        console.log("[HUB_TELEMETRY][INGEST][END:OK] Metrics written to database schema successfully.");
-      } catch (settledErr: any) {
-        console.error(
-          "[HUB_TELEMETRY][INGEST][END:FAIL] egress_logs.settled_at update failed:",
-          settledErr?.message ?? String(settledErr),
-        );
-      }
+    // 5. SETTLE DIRECTLY. Synapse credits end here: no settlement_queue,
+    // no circular settlement, no fiat/on-chain disbursement.
+    const { error: linkError } = await adminClient
+      .from("egress_logs")
+      .update({ synapse_ledger_entry_id: ledgerResult.data.id, settled_at: new Date().toISOString() })
+      .eq("id", egressResult.data.id);
+    if (linkError) {
+      console.error(`[SYNAPSE_CONTROLLER] egress link failed reference=${referenceId} :: ${linkError.message}`);
     }
 
     // 7. UNIFIED ACTIVITY INDEX — generic receipt row. First-party clients
