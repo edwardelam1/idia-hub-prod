@@ -1,18 +1,8 @@
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { 
-  Users, 
-  Target, 
-  TrendingUp, 
-  Download,
-  Coins,
-  Calendar,
-  CheckCircle,
-  Clock
-} from 'lucide-react';
-import SynapseVisualizer from '@/components/visualizer/SynapseVisualizer';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Users, Target, TrendingUp, Download, Coins, Calendar, CheckCircle, Clock } from "lucide-react";
+import SynapseVisualizer from "@/components/visualizer/SynapseVisualizer";
 
 const TeamLeadDashboard = () => {
   const teamStats = {
@@ -21,31 +11,31 @@ const TeamLeadDashboard = () => {
     quotaAchieved: 1850,
     synapseCredits: 1200,
     bundlesDownloaded: 15,
-    activeProjects: 4
+    activeProjects: 4,
   };
 
   const teamActivity = [
     {
       id: 1,
-      member: 'Alice Chen',
-      action: 'Downloaded Healthcare Decision Makers bundle',
-      timestamp: '1 hour ago',
-      credits: 85
+      member: "Alice Chen",
+      action: "Downloaded Healthcare Decision Makers bundle",
+      timestamp: "1 hour ago",
+      credits: 85,
     },
     {
       id: 2,
-      member: 'Bob Wilson',
-      action: 'Created new prospect list',
-      timestamp: '3 hours ago',
-      credits: 0
+      member: "Bob Wilson",
+      action: "Created new prospect list",
+      timestamp: "3 hours ago",
+      credits: 0,
     },
     {
       id: 3,
-      member: 'Carol Davis',
-      action: 'Shared search query with team',
-      timestamp: '5 hours ago',
-      credits: 0
-    }
+      member: "Carol Davis",
+      action: "Shared search query with team",
+      timestamp: "5 hours ago",
+      credits: 0,
+    },
   ];
 
   return (
@@ -59,7 +49,7 @@ const TeamLeadDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Team Network Contribution</CardTitle>
-          <CardDescription>Your team's real-time contribution to the IDIA Synapse Engine™</CardDescription>
+          <CardDescription>Your team's real-time contribution to the IDIA Synapse Engine</CardDescription>
         </CardHeader>
         <CardContent>
           <SynapseVisualizer />
@@ -85,8 +75,12 @@ const TeamLeadDashboard = () => {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{Math.round((teamStats.quotaAchieved / teamStats.monthlyQuota) * 100)}%</div>
-            <p className="text-xs text-muted-foreground">${teamStats.quotaAchieved.toLocaleString()} / ${teamStats.monthlyQuota.toLocaleString()}</p>
+            <div className="text-2xl font-bold">
+              {Math.round((teamStats.quotaAchieved / teamStats.monthlyQuota) * 100)}%
+            </div>
+            <p className="text-xs text-muted-foreground">
+              ${teamStats.quotaAchieved.toLocaleString()} / ${teamStats.monthlyQuota.toLocaleString()}
+            </p>
           </CardContent>
         </Card>
 
@@ -124,11 +118,13 @@ const TeamLeadDashboard = () => {
             <div>
               <div className="flex justify-between mb-2">
                 <span className="text-sm">Revenue Target</span>
-                <span className="text-sm font-medium">{Math.round((teamStats.quotaAchieved / teamStats.monthlyQuota) * 100)}%</span>
+                <span className="text-sm font-medium">
+                  {Math.round((teamStats.quotaAchieved / teamStats.monthlyQuota) * 100)}%
+                </span>
               </div>
               <Progress value={(teamStats.quotaAchieved / teamStats.monthlyQuota) * 100} />
             </div>
-            
+
             <div>
               <div className="flex justify-between mb-2">
                 <span className="text-sm">Data Utilization</span>

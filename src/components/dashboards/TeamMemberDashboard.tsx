@@ -1,19 +1,8 @@
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { 
-  Target, 
-  TrendingUp, 
-  Download,
-  Coins,
-  Calendar,
-  CheckCircle,
-  Clock,
-  Search,
-  Heart
-} from 'lucide-react';
-import SynapseVisualizer from '@/components/visualizer/SynapseVisualizer';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Target, TrendingUp, Download, Coins, Calendar, CheckCircle, Clock, Search, Heart } from "lucide-react";
+import SynapseVisualizer from "@/components/visualizer/SynapseVisualizer";
 
 const TeamMemberDashboard = () => {
   const memberStats = {
@@ -22,39 +11,43 @@ const TeamMemberDashboard = () => {
     synapseCredits: 150,
     bundlesDownloaded: 5,
     savedSearches: 8,
-    myLists: 3
+    myLists: 3,
   };
 
   const recentActivity = [
     {
       id: 1,
-      action: 'Downloaded SaaS Growth Companies bundle',
-      timestamp: '2 hours ago',
+      action: "Downloaded SaaS Growth Companies bundle",
+      timestamp: "2 hours ago",
       credits: 45,
-      type: 'download'
+      type: "download",
     },
     {
       id: 2,
-      action: 'Created new prospect list',
-      timestamp: '1 day ago',
+      action: "Created new prospect list",
+      timestamp: "1 day ago",
       credits: 0,
-      type: 'list'
+      type: "list",
     },
     {
       id: 3,
-      action: 'Saved search query',
-      timestamp: '2 days ago',
+      action: "Saved search query",
+      timestamp: "2 days ago",
       credits: 0,
-      type: 'search'
-    }
+      type: "search",
+    },
   ];
 
   const getActivityIcon = (type: string) => {
     switch (type) {
-      case 'download': return <Download className="h-4 w-4 text-blue-600" />;
-      case 'list': return <Heart className="h-4 w-4 text-red-600" />;
-      case 'search': return <Search className="h-4 w-4 text-green-600" />;
-      default: return <Clock className="h-4 w-4 text-gray-600" />;
+      case "download":
+        return <Download className="h-4 w-4 text-blue-600" />;
+      case "list":
+        return <Heart className="h-4 w-4 text-red-600" />;
+      case "search":
+        return <Search className="h-4 w-4 text-green-600" />;
+      default:
+        return <Clock className="h-4 w-4 text-gray-600" />;
     }
   };
 
@@ -69,7 +62,9 @@ const TeamMemberDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Network Contribution</CardTitle>
-          <CardDescription>Your personal contribution to the IDIA Synapse Engine™ collective intelligence</CardDescription>
+          <CardDescription>
+            Your personal contribution to the IDIA Synapse Engine collective intelligence
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <SynapseVisualizer />
@@ -84,8 +79,12 @@ const TeamMemberDashboard = () => {
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{Math.round((memberStats.achieved / memberStats.monthlyGoal) * 100)}%</div>
-            <p className="text-xs text-muted-foreground">${memberStats.achieved} / ${memberStats.monthlyGoal}</p>
+            <div className="text-2xl font-bold">
+              {Math.round((memberStats.achieved / memberStats.monthlyGoal) * 100)}%
+            </div>
+            <p className="text-xs text-muted-foreground">
+              ${memberStats.achieved} / ${memberStats.monthlyGoal}
+            </p>
           </CardContent>
         </Card>
 
@@ -134,11 +133,13 @@ const TeamMemberDashboard = () => {
             <div>
               <div className="flex justify-between mb-2">
                 <span className="text-sm">Monthly Target</span>
-                <span className="text-sm font-medium">{Math.round((memberStats.achieved / memberStats.monthlyGoal) * 100)}%</span>
+                <span className="text-sm font-medium">
+                  {Math.round((memberStats.achieved / memberStats.monthlyGoal) * 100)}%
+                </span>
               </div>
               <Progress value={(memberStats.achieved / memberStats.monthlyGoal) * 100} />
             </div>
-            
+
             <div>
               <div className="flex justify-between mb-2">
                 <span className="text-sm">Data Utilization</span>

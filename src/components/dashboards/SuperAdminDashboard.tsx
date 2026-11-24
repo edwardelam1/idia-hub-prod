@@ -67,7 +67,7 @@ const SuperAdminDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Network Activity Overview</CardTitle>
-          <CardDescription>Live visualization of the IDIA Synapse Engine™ data flow</CardDescription>
+          <CardDescription>Live visualization of the IDIA Synapse Engine data flow</CardDescription>
         </CardHeader>
         <CardContent>
           <SynapseVisualizer />

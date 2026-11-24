@@ -45,113 +45,108 @@ const SynapseVisualizer = () => {
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 256;
 
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(
-        75,
-        width / height,
-        0.1,
-        1000,
-      );
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(width, height);
-      renderer.setClearColor(0x000000, 0);
-      renderer.domElement.style.width = "100%";
-      renderer.domElement.style.height = "100%";
-      renderer.domElement.style.display = "block";
-      container.appendChild(renderer.domElement);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.display = "block";
+    container.appendChild(renderer.domElement);
 
-      // Particle system with protocol activity influence
-      const particleCount = 5000;
-      const particles = new THREE.BufferGeometry();
-      const positions = new Float32Array(particleCount * 3);
-      const colors = new Float32Array(particleCount * 3);
-      const sizes = new Float32Array(particleCount);
+    // Particle system with protocol activity influence
+    const particleCount = 5000;
+    const particles = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+    const sizes = new Float32Array(particleCount);
 
-      for (let i = 0; i < particleCount; i++) {
-        const i3 = i * 3;
-        const radius = Math.random() * 100 + 50;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI;
+    for (let i = 0; i < particleCount; i++) {
+      const i3 = i * 3;
+      const radius = Math.random() * 100 + 50;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI;
 
-        positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
-        positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-        positions[i3 + 2] = radius * Math.cos(phi);
+      positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+      positions[i3 + 2] = radius * Math.cos(phi);
 
-        sizes[i] = Math.random() * 3 + 1;
+      sizes[i] = Math.random() * 3 + 1;
+    }
+
+    particles.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    particles.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    particles.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
+
+    const particleMaterial = new THREE.PointsMaterial({
+      size: 2,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.8,
+      sizeAttenuation: true,
+    });
+
+    const particleSystem = new THREE.Points(particles, particleMaterial);
+    scene.add(particleSystem);
+
+    camera.position.z = 200;
+    sceneRef.current = { camera, renderer, particleSystem };
+    rendererRef.current = renderer;
+
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      const { width: nextWidth, height: nextHeight } = entry.contentRect;
+      if (!nextWidth || !nextHeight) return;
+
+      camera.aspect = nextWidth / nextHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nextWidth, nextHeight);
+    });
+
+    resizeObserver.observe(container);
+
+    const animate = () => {
+      animationRef.current = requestAnimationFrame(animate);
+      const time = Date.now() * 0.0005;
+
+      // Visual momentum tied to actual pipeline throughput
+      const active = isActiveRef.current;
+      const activityMultiplier = active ? 2.5 : 1.0;
+      particleSystem.rotation.x += 0.001 * activityMultiplier;
+      particleSystem.rotation.y += 0.002 * activityMultiplier;
+
+      const colorsAttr = particleSystem.geometry.attributes.color.array;
+      const sizesAttr = particleSystem.geometry.attributes.size.array;
+      const color = new THREE.Color();
+
+      for (let i = 0; i < colorsAttr.length; i += 3) {
+        const pIndex = i / 3;
+        const hue = (time * 0.1 + pIndex * 0.01) % 1;
+
+        // Protocol-active colors (higher saturation/intensity during data flow)
+        const intensity = active ? 0.95 : 0.6;
+        const saturation = active ? 1.0 : 0.7;
+
+        color.setHSL(hue, saturation, intensity);
+        colorsAttr[i] = color.r;
+        colorsAttr[i + 1] = color.g;
+        colorsAttr[i + 2] = color.b;
+
+        if (active) {
+          sizesAttr[pIndex] = Math.sin(time * 3 + pIndex) * 2 + 4;
+        } else {
+          sizesAttr[pIndex] = (pIndex % 3) + 1;
+        }
       }
 
-      particles.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      particles.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-      particles.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
+      particleSystem.geometry.attributes.color.needsUpdate = true;
+      particleSystem.geometry.attributes.size.needsUpdate = true;
+      renderer.render(scene, camera);
+    };
 
-      const particleMaterial = new THREE.PointsMaterial({
-        size: 2,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.8,
-        sizeAttenuation: true,
-      });
-
-      const particleSystem = new THREE.Points(particles, particleMaterial);
-      scene.add(particleSystem);
-
-      camera.position.z = 200;
-      sceneRef.current = { camera, renderer, particleSystem };
-      rendererRef.current = renderer;
-
-      const resizeObserver = new ResizeObserver(([entry]) => {
-        const { width: nextWidth, height: nextHeight } = entry.contentRect;
-        if (!nextWidth || !nextHeight) return;
-
-        camera.aspect = nextWidth / nextHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(nextWidth, nextHeight);
-      });
-
-      resizeObserver.observe(container);
-
-      const animate = () => {
-        animationRef.current = requestAnimationFrame(animate);
-        const time = Date.now() * 0.0005;
-
-        // Visual momentum tied to actual pipeline throughput
-        const active = isActiveRef.current;
-        const activityMultiplier = active ? 2.5 : 1.0;
-        particleSystem.rotation.x += 0.001 * activityMultiplier;
-        particleSystem.rotation.y += 0.002 * activityMultiplier;
-
-        const colorsAttr = particleSystem.geometry.attributes.color.array;
-        const sizesAttr = particleSystem.geometry.attributes.size.array;
-        const color = new THREE.Color();
-
-        for (let i = 0; i < colorsAttr.length; i += 3) {
-          const pIndex = i / 3;
-          const hue = (time * 0.1 + pIndex * 0.01) % 1;
-
-          // Protocol-active colors (higher saturation/intensity during data flow)
-          const intensity = active ? 0.95 : 0.6;
-          const saturation = active ? 1.0 : 0.7;
-
-          color.setHSL(hue, saturation, intensity);
-          colorsAttr[i] = color.r;
-          colorsAttr[i + 1] = color.g;
-          colorsAttr[i + 2] = color.b;
-
-          if (active) {
-            sizesAttr[pIndex] = Math.sin(time * 3 + pIndex) * 2 + 4;
-          } else {
-            sizesAttr[pIndex] = (pIndex % 3) + 1;
-          }
-        }
-
-        particleSystem.geometry.attributes.color.needsUpdate = true;
-        particleSystem.geometry.attributes.size.needsUpdate = true;
-        renderer.render(scene, camera);
-      };
-
-      animate();
+    animate();
 
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
@@ -180,7 +175,7 @@ const SynapseVisualizer = () => {
       >
         <div className="text-white text-center">
           <div className="font-bold text-sm flex items-center gap-2 tracking-tight">
-            IDIA Synapse™
+            IDIA Synapse Engine
             {isActive && (
               <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse ring-4 ring-emerald-400/20" />
             )}
@@ -198,15 +193,20 @@ const SynapseVisualizer = () => {
             {activities.slice(0, 3).map((activity) => (
               <div key={activity.id} className="flex items-center gap-3">
                 <div
-  className={`w-1 h-1 rounded-full ${
-    activity.type === "bundle_created" ? "bg-purple-400" :
-    activity.type === "data_processed" ? "bg-blue-400" :
-    activity.type === "delt_transfer" ? "bg-emerald-400" :
-    activity.type === "apple_health_sync" ? "bg-rose-400" : // New Color Mapping
-    activity.type === "royalty_payment" ? "bg-emerald-500" : // New Color Mapping
-    "bg-green-400"
-  }`}
-></div>
+                  className={`w-1 h-1 rounded-full ${
+                    activity.type === "bundle_created"
+                      ? "bg-purple-400"
+                      : activity.type === "data_processed"
+                        ? "bg-blue-400"
+                        : activity.type === "delt_transfer"
+                          ? "bg-emerald-400"
+                          : activity.type === "apple_health_sync"
+                            ? "bg-rose-400" // New Color Mapping
+                            : activity.type === "royalty_payment"
+                              ? "bg-emerald-500" // New Color Mapping
+                              : "bg-green-400"
+                  }`}
+                ></div>
               </div>
             ))}
           </div>

@@ -65,7 +65,7 @@ const OrganizationAdminDashboard = () => {
         <CardHeader>
           <CardTitle>Organization Network Activity</CardTitle>
           <CardDescription>
-            Real-time view of your organization's contribution to the IDIA Synapse Engine™ • {activityCount} activities
+            Real-time view of your organization's contribution to the IDIA Synapse Engine • {activityCount} activities
             processed
           </CardDescription>
         </CardHeader>
