@@ -3,6 +3,20 @@ import * as THREE from "three";
 import { usePipelineActivity } from "@/hooks/usePipelineActivity";
 import { cn } from "@/lib/utils";
 
+const FLARE_COLORS: Partial<Record<string, number>> = {
+  staged_health_touch: 0x10b981,
+  staged_lifestyle_touch: 0xa855f7,
+  staged_business_touch: 0xf59e0b,
+  staged_ford_touch: 0x06b6d4,
+};
+
+const FEED_LABELS: Record<string, { label: string; dot: string }> = {
+  staged_health_touch: { label: "Biometric staged", dot: "bg-emerald-400" },
+  staged_lifestyle_touch: { label: "Lifestyle staged", dot: "bg-purple-400" },
+  staged_business_touch: { label: "Business staged", dot: "bg-amber-400" },
+  staged_ford_touch: { label: "Vehicle staged", dot: "bg-cyan-400" },
+};
+
 const SynapseVisualizer = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<{
@@ -13,6 +27,8 @@ const SynapseVisualizer = () => {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const animationRef = useRef<number>(0);
   const isActiveRef = useRef(false);
+  // Aggressive neural flare: energy decays from 1 → 0, hue set by the staged table that fired
+  const flareRef = useRef({ energy: 0, color: new THREE.Color(0x10b981) });
   const [showLabel, setShowLabel] = useState(true);
 
   // Connect to real pipeline activity using the IDIA Protocol schema
@@ -21,6 +37,15 @@ const SynapseVisualizer = () => {
   useEffect(() => {
     isActiveRef.current = isActive;
   }, [isActive]);
+
+  const latest = activities[0];
+  useEffect(() => {
+    if (!latest) return;
+    const hex = FLARE_COLORS[latest.type];
+    if (hex === undefined) return;
+    flareRef.current.energy = 1;
+    flareRef.current.color.setHex(hex);
+  }, [latest?.id, latest?.timestamp]);
 
   useEffect(() => {
     // Label animation cycle: show for 10s, hide for 50s (1min total cycle)
@@ -113,9 +138,17 @@ const SynapseVisualizer = () => {
 
       // Visual momentum tied to actual pipeline throughput
       const active = isActiveRef.current;
-      const activityMultiplier = active ? 2.5 : 1.0;
+      const flare = flareRef.current;
+      const e = flare.energy;
+      const activityMultiplier = (active ? 2.5 : 1.0) + e * 12;
       particleSystem.rotation.x += 0.001 * activityMultiplier;
       particleSystem.rotation.y += 0.002 * activityMultiplier;
+      // Radial shockwave: burst outward, then settle back
+      const scale = 1 + e * 0.55 * Math.abs(Math.sin(e * Math.PI));
+      particleSystem.scale.setScalar(scale);
+      particleMaterial.size = 2 + e * 6;
+      particleMaterial.opacity = 0.8 + e * 0.2;
+      flare.energy = Math.max(0, e - 0.012);
 
       const colorsAttr = particleSystem.geometry.attributes.color.array;
       const sizesAttr = particleSystem.geometry.attributes.size.array;
@@ -130,6 +163,7 @@ const SynapseVisualizer = () => {
         const saturation = active ? 1.0 : 0.7;
 
         color.setHSL(hue, saturation, intensity);
+        if (e > 0) color.lerp(flare.color, Math.min(1, e * 1.2));
         colorsAttr[i] = color.r;
         colorsAttr[i + 1] = color.g;
         colorsAttr[i + 2] = color.b;
@@ -193,8 +227,9 @@ const SynapseVisualizer = () => {
             {activities.slice(0, 3).map((activity) => (
               <div key={activity.id} className="flex items-center gap-3">
                 <div
-                  className={`w-1 h-1 rounded-full ${
-                    activity.type === "bundle_created"
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    FEED_LABELS[activity.type]?.dot ? FEED_LABELS[activity.type].dot
+                    : activity.type === "bundle_created"
                       ? "bg-purple-400"
                       : activity.type === "data_processed"
                         ? "bg-blue-400"
@@ -207,6 +242,9 @@ const SynapseVisualizer = () => {
                               : "bg-green-400"
                   }`}
                 ></div>
+                <span className="text-[10px] font-mono uppercase tracking-wider text-white/70">
+                  {FEED_LABELS[activity.type]?.label ?? activity.type.replace(/_/g, " ")}
+                </span>
               </div>
             ))}
           </div>

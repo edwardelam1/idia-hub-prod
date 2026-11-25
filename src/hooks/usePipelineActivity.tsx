@@ -12,7 +12,18 @@ export type ProtocolActivityType =
   | "synapse_controller" // Added for Processing Logic
   | "best_friend_ai" // Added for AI Egress
   | "data_sale" // Added for Economic Settlement
-  | "royalty_payment"; // Added for Contributor Payout
+  | "royalty_payment" // Added for Contributor Payout
+  | "staged_health_touch"
+  | "staged_lifestyle_touch"
+  | "staged_business_touch"
+  | "staged_ford_touch";
+
+export const STAGED_TABLE_EVENTS = {
+  staged_health_data: "staged_health_touch",
+  staged_lifestyle_data: "staged_lifestyle_touch",
+  staged_business_data: "staged_business_touch",
+  staged_ford_data: "staged_ford_touch",
+} as const;
 
 export interface PipelineActivity {
   id: string;
@@ -86,7 +97,16 @@ export const usePipelineActivity = () => {
             .subscribe();
         }
 
-        return { healthChannel, ledgerChannel, egressChannel, deltChannel };
+        // Staged data: flare on every INSERT into any of the 4 staged tables
+        const stagedChannel = supabase.channel(`visualizer-staged-${Math.random().toString(36).slice(2)}`);
+        (Object.keys(STAGED_TABLE_EVENTS) as (keyof typeof STAGED_TABLE_EVENTS)[]).forEach((table) => {
+          stagedChannel.on("postgres_changes", { event: "INSERT", schema: "public", table }, (payload) => {
+            addActivity({ id: String(payload.new?.id ?? crypto.randomUUID()), type: STAGED_TABLE_EVENTS[table], details: { table } });
+          });
+        });
+        stagedChannel.subscribe();
+
+        return { stagedChannel, healthChannel, ledgerChannel, egressChannel, deltChannel };
       } catch (err) {
         console.error("[Pipeline] !!! Realtime Setup Failed:", err);
       }
