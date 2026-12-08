@@ -45,4 +45,4 @@
 - Receipt exports use an owner/AAL2-scoped audited RPC and safe metadata only; payload cleanroom exports must retain the existing Liability Shield paid egress boundary, never treat intake provenance as an egress license.
 - Protocol webhook controls call the canonical Protocol API using a key held only in component memory, preserving its owner scope, signing, and limits instead of opening browser grants on secret-bearing webhook tables.
 
-- synapse-controller charges the buyer's Synapse credit fee as final, then queues contributors' pro-rata share (fee × 0.75 fiat, buyer excluded) in settlement_queue so consumption-based payouts run automatically without altering Synapse credit totals.
+- synapse-controller queues contributor payouts (fee×0.75, buyer excluded) in settlement_queue; the buyer's credit fee stays final.
