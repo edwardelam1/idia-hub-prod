@@ -35,6 +35,7 @@ export type OmniAggregates = {
   ford:
     | { scope?: string; count: number; totals: Record<string, number | null>; range: Record<string, string | null> }
     | null;
+  distinct_individuals?: number | null;
 };
 
 // Personal scope: the ONLY owner-scoped read path (Best Friend with marketplace
@@ -62,6 +63,7 @@ async function fetchOmniAggregates(
       health: parsed?.health ?? null,
       lifestyle: parsed?.lifestyle ?? null,
       ford: parsed?.ford ?? null,
+      distinct_individuals: typeof parsed?.distinct_individuals === "number" ? parsed.distinct_individuals : null,
     };
   } catch (err) {
     console.error("[CRITICAL FAILURE: OmniAggregates] Exception:", err);
@@ -118,6 +120,7 @@ async function fetchMarketplaceAggregates(supabase: ReturnType<typeof createClie
       health: parsed?.health ?? null,
       lifestyle: parsed?.lifestyle ?? null,
       ford: parsed?.ford ?? null,
+      distinct_individuals: typeof parsed?.distinct_individuals === "number" ? parsed.distinct_individuals : null,
     };
   } catch (err) {
     console.error(
@@ -902,7 +905,14 @@ function summarizeMarketplaceData(
   const healthCount = h?.count ?? sampleHealth.length;
   const lifestyleCount = l?.count ?? sampleLifestyle.length;
   const fordCount = f?.count ?? sampleFord.length;
+  const totals = (x: any, k: string) => (typeof x?.totals?.[k] === "number" ? x.totals[k] : null);
   return {
+    distinct_individuals: aggregates?.distinct_individuals ?? null,
+    distinct_individuals_health: totals(h, "individuals"),
+    distinct_consent_records_health: totals(h, "consent_records"),
+    distinct_individuals_lifestyle: totals(l, "individuals"),
+    distinct_individuals_vehicle: totals(f, "individuals"),
+    record_unit: "Each record is one time-stamped sensor reading or event, NOT a person.",
     health_records: healthCount,
     lifestyle_records: lifestyleCount,
     vehicle_records: fordCount,
@@ -1157,7 +1167,11 @@ serve(async (req) => {
       "\n\nIMPORTANT: When reporting counts, sums, averages, or ranges, use the TRUE_TOTALS block. " +
       "TRUE_TOTALS is computed over every row of every staging table — nothing is paged or capped. " +
       "The SAMPLE_ROWS block is a small illustrative preview of individual records and is NOT representative of totals. " +
-      "Never count SAMPLE_ROWS to answer 'how many' or 'how much' questions.";
+      "Never count SAMPLE_ROWS to answer 'how many' or 'how much' questions. " +
+      "Records (health_records, lifestyle_records, vehicle_records) are time-series sensor readings, NOT people: one person contributes thousands of readings. " +
+      "When asked how many people, users, individuals, contributors or participants, cite ONLY distinct_individuals (or the per-source distinct_individuals_* fields), " +
+      "and never derive a people count from a record count. Consent records (distinct_consent_records_*) are data-sharing agreements, not people either. " +
+      "If distinct_individuals is null, say the number of people is unavailable.";
 
     let systemPrompt: string;
     if (isDataScientistMode) {
