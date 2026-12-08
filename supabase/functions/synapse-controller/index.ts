@@ -366,6 +366,28 @@ Deno.serve(async (req) => {
       console.error(`[SYNAPSE_CONTROLLER] egress link failed reference=${referenceId} :: ${linkError.message}`);
     }
 
+    // 6. CONTRIBUTOR PAYOUT (consumption-based). The buyer's Synapse credit
+    // fee above is final and unchanged; this only queues the contributors'
+    // pro-rata share for circular settlement. The buyer never pays themselves.
+    const payees = contributingUsers.filter((c) => c.user_id && c.user_id !== user_id);
+    let handoffAccepted = payees.length === 0;
+    if (payees.length > 0) {
+      const { error: queueError } = await adminClient.from("settlement_queue").insert({
+        reference_id: referenceId,
+        payload: {
+          total_fiat_amount: round4(feeCR * 0.75),
+          buyer_id: user_id,
+          payment_reference: referenceId,
+          contributing_users: payees,
+          location_string: normalizedLocationString,
+          intent_metadata: { intent_type, sector: sectorLabel },
+        },
+      });
+      handoffAccepted = !queueError;
+      if (queueError) console.error(`[SYNAPSE_CONTROLLER] payout queue failed reference=${referenceId} :: ${queueError.message}`);
+      else console.info(`[SYNAPSE_CONTROLLER] payout queued reference=${referenceId} contributors=${payees.length}`);
+    }
+
     // 7. UNIFIED ACTIVITY INDEX — generic receipt row. First-party clients
     // enrich this same idempotent row with their complete visible input/result.
     console.info("[PHASE_START: SynapseController.ActivityHistory] Indexing receipt.");
@@ -415,7 +437,7 @@ Deno.serve(async (req) => {
         synapse_ledger_entry_id: ledgerResult.data.id,
         consumed_records: consumedReceipt,
         consumed_record_count: consumedCount,
-        settlement_status: "queued",
+        settlement_status: handoffAccepted ? "queued" : "stalled",
       }),
       {
         headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, { liability_token_hash: liabilityTokenHash }),
