@@ -1,4 +1,5 @@
 import { liabilityHeaders, liabilityHash } from "../_shared/liability-token.ts";
+import { impactSummary, potentialUses } from "../_shared/virtuous-cycle.ts";
 import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getRoute } from "../_shared/payAppRouting.ts";
@@ -384,6 +385,33 @@ Deno.serve(async (req) => {
         },
       });
       handoffAccepted = !queueError;
+      if (!queueError) {
+        try {
+          const { data: emp } = await adminClient.from("employees").select("business_id")
+            .eq("user_id", user_id).eq("status", "active").limit(1).maybeSingle();
+          let industries: string[] = [];
+          if (emp?.business_id) {
+            const { data: biz } = await adminClient.from("businesses").select("buyer_industries").eq("id", emp.business_id).maybeSingle();
+            industries = ((biz as any)?.buyer_industries ?? []) as string[];
+          }
+          const { data: vec } = await adminClient.from("buyer_profile_vectors").select("role").eq("user_id", user_id).maybeSingle();
+          const buyerType = emp?.business_id ? "business" : "individual";
+          const category = "health";
+          const share = round4((feeCR * 0.75) / payees.length);
+          const { error: impactError } = await adminClient.from("virtuous_cycle_impacts").upsert(
+            payees.map((p) => ({
+              user_id: p.user_id, reference_id: referenceId, buyer_type: buyerType,
+              buyer_industries: industries, buyer_role: (vec as any)?.role ?? null,
+              data_category: category, intent_type, potential_uses: potentialUses(industries),
+              impact_summary: impactSummary(buyerType, industries, category), payout_amount: share,
+            })),
+            { onConflict: "user_id,reference_id", ignoreDuplicates: true },
+          );
+          if (impactError) console.error(`[SYNAPSE_CONTROLLER] impact write failed reference=${referenceId} :: ${impactError.message}`);
+        } catch (e) {
+          console.error(`[SYNAPSE_CONTROLLER] impact build failed reference=${referenceId} :: ${(e as Error).message}`);
+        }
+      }
       if (queueError) console.error(`[SYNAPSE_CONTROLLER] payout queue failed reference=${referenceId} :: ${queueError.message}`);
       else console.info(`[SYNAPSE_CONTROLLER] payout queued reference=${referenceId} contributors=${payees.length}`);
     }
