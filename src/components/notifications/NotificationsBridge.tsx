@@ -47,14 +47,24 @@ const NotificationsBridge = () => {
           const metadata = (row.metadata as Record<string, any>) || {};
           const amount = creditNotificationAmount(row.amount, metadata);
           const normalized = entryType.toLowerCase();
+          // Internal protocol splits are never shown to the buyer.
+          if (
+            txType === "hub_protocol_fee" ||
+            txType === "ecosystem_war_chest" ||
+            normalized === "revenue" ||
+            normalized === "escrow"
+          ) return;
+          const isRoyaltyPayout = txType === "data_sale_payout" || txType === "idia_royalty_yield";
+          const royaltyUnit = txType === "idia_royalty_yield" ? "IDIA" : "USDC";
           const isPurchase =
+            !isRoyaltyPayout && (
             normalized === "deposit" ||
             normalized === "purchase" ||
             txType === "internal_deposit" ||
             metadata.class === "Synapse_Purchase" ||
-            metadata.product_class === "SAAS_UTILITY_PURCHASE";
+            metadata.product_class === "SAAS_UTILITY_PURCHASE");
           const isUsage = normalized === "usage" || normalized === "deduction";
-          const isRoyalty = normalized === "royalty" || normalized === "revenue";
+          const isRoyalty = isRoyaltyPayout || normalized === "royalty";
 
           const severity: "info" | "success" | "warning" = isUsage
             ? "warning"
@@ -75,10 +85,12 @@ const NotificationsBridge = () => {
             : isUsage
               ? "Synapse Credits · usage"
               : isRoyalty
-                ? "Synapse Credits · royalty"
+                ? "Data Royalty Received"
                 : `Synapse Credits · ${entryType}`;
 
-          const body = isPurchase
+          const body = isRoyaltyPayout
+            ? `${sign}${amount.toFixed(2)} ${royaltyUnit}${truncatedHash}`
+            : isPurchase
             ? `${sign}${amount.toFixed(2)} CR${Number.isFinite(usd) && usd > 0 ? ` ($${usd.toFixed(2)})` : ""}${truncatedHash}`
             : `${sign}${amount.toFixed(2)} CR${row.description ? ` — ${row.description}` : ""}`;
 
