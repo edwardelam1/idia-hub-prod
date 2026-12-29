@@ -4,7 +4,9 @@
 - [x] Step 0 and Phase 2: pinned library, hybrid suites, MCP handshake without silent downgrade, 11 tests, cutover notes; both functions deployed.
 - [ ] Live hybrid handshake with a real API key — needs a key from the user.
 - [ ] Phase 1 Vulture sealing — waits on the custodian numbers and an offline key ceremony.
-- [ ] Payout service caller check — waits on the user's answer; must also cover the relay's settlement tool.
+- [x] Payouts start only from the Hub's queue at the recorded amount; repair tool restricted; outside tools limited to their own account.
+- [ ] Remove Life's older copy of the payout service — must be done in the Life project.
+- [ ] Replace the admin (service role) key — user action; two other database triggers still contain a stored key.
 
 ## Liability Token consistency and NFT provenance
 - [x] Share receipt-bound token generation and browser-readable headers across AI, Marketplace, API/MCP, Vulture (including uploads) and Trust Utility; preserve intake/export boundaries and sandbox behavior. Utility replay retains stored tokens; intake verification reconstructs the original token.

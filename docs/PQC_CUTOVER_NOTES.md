@@ -78,9 +78,15 @@ deno test --allow-env --allow-net --import-map supabase/functions/import_map.jso
    post-quantum support. Registered keys close this too, by recording that an account must use hybrid.
 3. **Replay within 10 seconds.** Challenges are stateless and not single-use. Add a nonce store before relying
    on this for actions that must happen once.
-4. **Authorize the account downstream.** The relay calls tools with service authority and forwards the
-   client's arguments, so a `user_id` in them is not checked against the API key's owner. Bind it before
-   exposing premium tools more widely.
+4. **Account binding (done, keep it in ports).** The relay refuses arguments naming another account and sends
+   `x-idia-user-id`. `_shared/edge-guard.ts` then gives the call only that user's authority, not the service's.
+
+## Payouts
+
+Payouts start only from a `settlement_queue` row. The service claims the pending row by its random id and uses
+the amount stored there; nothing in the request sets an amount. Keep this in the AWS port, for example with a
+private queue. **The Life project holds an older copy of `idia-circular-settlement` without this check.** Both
+projects deploy to the same backend, so deploying Life's copy would undo it. Remove it there.
 
 ## Phase 1: sealing Vulture payloads
 
