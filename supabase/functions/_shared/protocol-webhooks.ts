@@ -13,6 +13,7 @@ const enc = new TextEncoder();
 const toHex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export async function signPayload(secret: string, rawBody: string, unix: number) {
+  // CUTOVER (docs/PQC_CUTOVER_NOTES.md, Phase 3): add X-IDIA-Signature-PQ beside this header; keep v1 unchanged.
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${unix}.${rawBody}`));
   return `t=${unix},v1=${toHex(sig)}`;

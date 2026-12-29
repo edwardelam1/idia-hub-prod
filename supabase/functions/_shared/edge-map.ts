@@ -16,7 +16,7 @@ export const EDGE_MAP: Record<string, string> = {
 /**
  * Canonical MCP tool name -> edge function name + premium-gate flag.
  * Tool names match ENDPOINT_CONTRACTS in src/hooks/useMcpToolSchemas.ts.
- * Premium tools require an Ed25519 signed-challenge handshake.
+ * Premium tools require a signed-challenge handshake (ed25519 or ed25519+ml-dsa-65).
  */
 export interface ToolRoute {
   fn: string;

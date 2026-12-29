@@ -1,5 +1,7 @@
 {
   "imports": {
+    "@noble/post-quantum/ml-dsa.js": "npm:@noble/post-quantum@0.8.1/ml-dsa.js",
+    "@noble/post-quantum/ml-kem.js": "npm:@noble/post-quantum@0.8.1/ml-kem.js",
     "viem": "npm:viem@2.9.20",
     "viem/": "npm:viem@2.9.20/",
     "@shared/charge-usdc": "../_shared/charge-usdc.ts"

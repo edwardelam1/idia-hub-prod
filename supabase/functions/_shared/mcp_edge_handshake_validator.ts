@@ -1,22 +1,86 @@
 // ============================================================================
 // mcp_edge_handshake_validator.ts
-// Stateless HMAC-anchored Ed25519 handshake validator. Eliminates the
+// Stateless HMAC-anchored handshake validator. Suites: legacy ed25519 and
+// hybrid ed25519+ml-dsa-65 (see docs/PQC_CUTOVER_NOTES.md). Eliminates the
 // isolate-memory replay-state pattern: every challenge envelope carries its
 // own server-issued MAC, so any isolate can verify any client signature
 // without cross-isolate coordination.
+//
+// Downgrade rule: the suite is negotiated in tools/challenge and, for hybrid,
+// covered by the server MAC. A credential that shows any post-quantum support
+// is refused on a legacy challenge instead of falling back to Ed25519.
+//
+// CUTOVER: public keys arrive with the request and are not yet matched to a
+// registered key, so a signature proves possession of *a* key, not whose it is.
 // ============================================================================
+import {
+  fromBase64,
+  HYBRID_SIGNATURE_ALG,
+  hybridVerify,
+  LEGACY_SIGNATURE_ALG,
+  type SignatureAlg,
+  verifyEd25519,
+} from "./pqc-crypto.ts";
 
 export interface ChallengeEnvelope {
   nonce: string;
   expiresAt: number;
   argsHash: string;
   serverMac: string; // Cryptographic integrity proof of server generation
+  alg?: typeof HYBRID_SIGNATURE_ALG; // Absent on legacy challenges (wire format unchanged)
 }
 
 export interface CredentialMeta {
   signature: string; // Base64 Ed25519 signature
   challenge: ChallengeEnvelope;
   publicKeyRaw: string; // Hex-encoded raw Ed25519 public key
+  // Hybrid clients also send:
+  alg?: string;
+  key_version?: number;
+  supported_algs?: string[];
+  ml_dsa_65_signature?: string; // Base64, 3309 bytes
+  ml_dsa_65_public_key?: string; // Base64, 1952 bytes
+}
+
+/** Advertised by mcp-manifest and by initialize. Strongest suite first. */
+export const HANDSHAKE_CAPABILITIES = {
+  version: 1,
+  supported_algs: [HYBRID_SIGNATURE_ALG, LEGACY_SIGNATURE_ALG],
+  default_alg: LEGACY_SIGNATURE_ALG,
+  negotiation: "Send params.supported_algs to tools/challenge. Hybrid is selected when listed and cannot fall back.",
+};
+
+/**
+ * Picks the suite for a challenge. Clients that send nothing predate negotiation
+ * and keep Ed25519. Returns null when nothing offered is supported.
+ */
+export function selectHandshakeAlg(offered: unknown): SignatureAlg | null {
+  if (offered === undefined) return LEGACY_SIGNATURE_ALG;
+  if (!Array.isArray(offered)) return null;
+  if (offered.includes(HYBRID_SIGNATURE_ALG)) return HYBRID_SIGNATURE_ALG;
+  return offered.includes(LEGACY_SIGNATURE_ALG) ? LEGACY_SIGNATURE_ALG : null;
+}
+
+/** The text the server MACs and the client signs. The legacy form must not change. */
+export function challengeMessage(c: Pick<ChallengeEnvelope, "nonce" | "expiresAt" | "argsHash" | "alg">): string {
+  const base = `${c.nonce}:${c.expiresAt}:${c.argsHash}`;
+  return c.alg ? `v2:${c.alg}:${base}` : base;
+}
+
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const HASH_RE = /^[0-9a-f]{64}$/;
+
+/** Strict field shapes also stop a hybrid message being re-read as a legacy nonce. */
+function isChallenge(c: any): c is ChallengeEnvelope {
+  return !!c && typeof c === "object" && UUID_RE.test(c.nonce) && Number.isSafeInteger(c.expiresAt) &&
+    HASH_RE.test(c.argsHash) && HASH_RE.test(c.serverMac) &&
+    (c.alg === undefined || c.alg === HYBRID_SIGNATURE_ALG);
+}
+
+function showsPqcSupport(c: CredentialMeta): boolean {
+  return c.alg === HYBRID_SIGNATURE_ALG || c.ml_dsa_65_signature !== undefined ||
+    c.ml_dsa_65_public_key !== undefined ||
+    (Array.isArray(c.supported_algs) && c.supported_algs.includes(HYBRID_SIGNATURE_ALG));
 }
 
 function toHex(buf: ArrayBuffer): string {
@@ -31,6 +95,7 @@ function toHex(buf: ArrayBuffer): string {
 export async function generateStatelessChallenge(
   argsHash: string,
   serverSecret: string,
+  alg: SignatureAlg = LEGACY_SIGNATURE_ALG,
 ): Promise<ChallengeEnvelope> {
   console.log("[generateStatelessChallenge] START generating challenge token.");
   const nonce = crypto.randomUUID();
@@ -41,7 +106,8 @@ export async function generateStatelessChallenge(
   );
   const encoder = new TextEncoder();
   const secretKeyData = encoder.encode(serverSecret);
-  const messageData = encoder.encode(`${nonce}:${expiresAt}:${argsHash}`);
+  const suite = alg === HYBRID_SIGNATURE_ALG ? { alg } : {};
+  const messageData = encoder.encode(challengeMessage({ nonce, expiresAt, argsHash, ...suite }));
 
   try {
     const cryptoKey = await crypto.subtle.importKey(
@@ -58,7 +124,7 @@ export async function generateStatelessChallenge(
     const serverMac = toHex(macBuffer);
     console.log(`[generateStatelessChallenge] EXEC: Server MAC successfully derived: ${serverMac}`);
     console.log("[generateStatelessChallenge] END challenge token generated successfully.");
-    return { nonce, expiresAt, argsHash, serverMac };
+    return { nonce, expiresAt, argsHash, serverMac, ...suite };
   } catch (err: any) {
     console.log(
       `[generateStatelessChallenge] CRITICAL ERROR inside server sign pipeline: ${err?.message}`,
@@ -87,8 +153,26 @@ export async function verifySignatureChallenge(
   }
 
   const credential = meta["org.paymentauth/credential"] as CredentialMeta;
-  const { signature, challenge, publicKeyRaw } = credential;
   const encoder = new TextEncoder();
+  console.log("[BEGIN] Handshake.Negotiate");
+  if (!isChallenge(credential?.challenge)) {
+    console.error("[ERROR] Handshake.Negotiate malformed challenge");
+    return { valid: false, error: "Security exception: Invalid challenge envelope context." };
+  }
+  const { signature, challenge, publicKeyRaw } = credential;
+  const alg: SignatureAlg = challenge.alg ?? LEGACY_SIGNATURE_ALG;
+  if (alg === LEGACY_SIGNATURE_ALG && showsPqcSupport(credential)) {
+    console.error("[ERROR] Handshake.Negotiate downgrade refused");
+    return {
+      valid: false,
+      error: `Downgrade refused: request a new challenge with supported_algs including ${HYBRID_SIGNATURE_ALG}.`,
+    };
+  }
+  if (credential.alg !== undefined ? credential.alg !== alg : alg === HYBRID_SIGNATURE_ALG) {
+    console.error("[ERROR] Handshake.Negotiate suite mismatch");
+    return { valid: false, error: `Signature suite does not match the challenge (${alg}).` };
+  }
+  console.log(`[END] Handshake.Negotiate alg=${alg}`);
 
   // 1. Validation Window
   console.log("[verifySignatureChallenge] START validation window assessment.");
@@ -119,7 +203,7 @@ export async function verifySignatureChallenge(
     const checkMacBuffer = await crypto.subtle.sign(
       "HMAC",
       cryptoKey,
-      encoder.encode(`${challenge.nonce}:${challenge.expiresAt}:${challenge.argsHash}`),
+      encoder.encode(challengeMessage(challenge)),
     );
     const calculatedMacHex = toHex(checkMacBuffer);
     if (calculatedMacHex !== challenge.serverMac) {
@@ -152,38 +236,35 @@ export async function verifySignatureChallenge(
   }
   console.log("[verifySignatureChallenge] END parameter hash equivalence verified.");
 
-  // 4. Ed25519 asymmetric verification
+  // 4. Asymmetric verification under the negotiated suite
   console.log("[verifySignatureChallenge] START importing edge key buffers.");
   try {
-    const pubKeyBytes = new Uint8Array(
-      publicKeyRaw.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16)),
-    );
-    const signatureBytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
-    const verifiedMessageBytes = encoder.encode(
-      `${challenge.nonce}:${challenge.expiresAt}:${challenge.argsHash}`,
-    );
-
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      pubKeyBytes,
-      { name: "Ed25519", namedCurve: "Ed25519" } as any,
-      false,
-      ["verify"],
-    );
-    const isVerified = await crypto.subtle.verify(
-      { name: "Ed25519" } as any,
-      cryptoKey,
-      signatureBytes,
-      verifiedMessageBytes,
-    );
+    if (typeof publicKeyRaw !== "string" || !/^[0-9a-f]{64}$/i.test(publicKeyRaw)) {
+      throw new Error("Invalid Ed25519 public key");
+    }
+    const pubKeyBytes = Uint8Array.from(publicKeyRaw.match(/../g)!, (byte) => parseInt(byte, 16));
+    const signatureBytes = fromBase64(signature, 64, "Ed25519 signature");
+    const message = challengeMessage(challenge);
+    const isVerified = alg === HYBRID_SIGNATURE_ALG
+      ? await hybridVerify(message, {
+        v: 1,
+        alg,
+        key_version: credential.key_version as number,
+        ed25519: signatureBytes,
+        ml_dsa_65: fromBase64(credential.ml_dsa_65_signature, 3309, "ML-DSA-65 signature"),
+      }, {
+        ed25519: pubKeyBytes,
+        ml_dsa_65: fromBase64(credential.ml_dsa_65_public_key, 1952, "ML-DSA-65 public key"),
+      })
+      : await verifyEd25519(signatureBytes, encoder.encode(message), pubKeyBytes);
     if (!isVerified) {
       console.log(
-        "[verifySignatureChallenge] REJECTED: Ed25519 payload signature checking failed verification.",
+        "[verifySignatureChallenge] REJECTED: payload signature checking failed verification.",
       );
       console.log("[verifySignatureChallenge] END intent verification sequence aborted.");
       return { valid: false, error: "Signature verification failed. Invalid signing key." };
     }
-    console.log("[verifySignatureChallenge] SUCCESS: Handshake verified statelessly on edge perimeter.");
+    console.log("[verifySignatureChallenge] SUCCESS: Handshake verified statelessly on edge perimeter. alg=" + alg);
     console.log(
       "[verifySignatureChallenge] END cryptographic execution intent validation sequence finalized.",
     );

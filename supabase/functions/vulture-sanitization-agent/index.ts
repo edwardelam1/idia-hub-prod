@@ -220,6 +220,8 @@ Deno.serve(async (req) => {
 
     // ---- Claim the object in the ledger (unique per upload; payload encrypted by DB trigger) ----
     console.info("[BEGIN: Vulture.StagingLedgerCommit]");
+    // CUTOVER (docs/PQC_CUTOVER_NOTES.md, Phase 1): second ledger writer; seal here as well.
+    // The uploaded original stays readable in its storage bucket.
     const { data: ledgerRow, error: stageErr } = await supabase.from("vulture_ledger").insert({
       trace_id: crypto.randomUUID(),
       node_id: "upload",

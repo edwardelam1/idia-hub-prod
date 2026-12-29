@@ -26,7 +26,9 @@ import {
 } from "../_shared/trace-context.ts";
 import {
   generateStatelessChallenge,
+  HANDSHAKE_CAPABILITIES,
   hashArgs,
+  selectHandshakeAlg,
   verifySignatureChallenge,
 } from "../_shared/mcp_edge_handshake_validator.ts";
 
@@ -150,7 +152,7 @@ serve(async (req) => {
     console.log(`[mcp-edge-relay][${reqId}] EXEC initialize`);
     return rpcResponse(id, {
       protocolVersion: MCP_PROTOCOL_VERSION,
-      capabilities: { tools: {} },
+      capabilities: { tools: {}, experimental: { "idia/handshake": HANDSHAKE_CAPABILITIES } },
       serverInfo: { name: "idia-hub-mcp", version: "1.0.0" },
     });
   }
@@ -182,9 +184,17 @@ serve(async (req) => {
       console.log(`[mcp-edge-relay][${reqId}] ERROR challenge missing MCP_HANDSHAKE_SECRET`);
       return rpcResponse(id, null, { code: -32603, message: "Handshake secret unconfigured" });
     }
+    const alg = selectHandshakeAlg((params as any)?.supported_algs);
+    if (!alg) {
+      console.log(`[mcp-edge-relay][${reqId}] ERROR tools-challenge no common signature suite`);
+      return rpcResponse(id, null, {
+        code: -32602,
+        message: `No supported signature suite offered. Supported: ${HANDSHAKE_CAPABILITIES.supported_algs.join(", ")}`,
+      });
+    }
     const argsHash = await hashArgs(rawArgs);
-    const challenge = await generateStatelessChallenge(argsHash, serverSecret);
-    console.log(`[mcp-edge-relay][${reqId}] END tools-challenge issued nonce=${challenge.nonce}`);
+    const challenge = await generateStatelessChallenge(argsHash, serverSecret, alg);
+    console.log(`[mcp-edge-relay][${reqId}] END tools-challenge issued alg=${alg} nonce=${challenge.nonce}`);
     return rpcResponse(id, { challenge });
   }
 
@@ -251,7 +261,7 @@ serve(async (req) => {
   }
   console.log(`[mcp-edge-relay][${reqId}] END tool-enabled-check OK`);
 
-  // ---- premium handshake gate (stateless HMAC + Ed25519) ----
+  // ---- premium handshake gate (stateless HMAC + negotiated signature suite) ----
   if (route.premium) {
     console.log(`[mcp-edge-relay][${reqId}] START premium-handshake`);
     const serverSecret = Deno.env.get("MCP_HANDSHAKE_SECRET") ?? "";

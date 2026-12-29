@@ -1,5 +1,11 @@
 # Roadmap
 
+## Post-quantum cryptography (docs/PQC_CUTOVER_NOTES.md)
+- [x] Step 0 and Phase 2: pinned library, hybrid suites, MCP handshake without silent downgrade, 11 tests, cutover notes; both functions deployed.
+- [ ] Live hybrid handshake with a real API key — needs a key from the user.
+- [ ] Phase 1 Vulture sealing — waits on the custodian numbers and an offline key ceremony.
+- [ ] Payout service caller check — waits on the user's answer; must also cover the relay's settlement tool.
+
 ## Liability Token consistency and NFT provenance
 - [x] Share receipt-bound token generation and browser-readable headers across AI, Marketplace, API/MCP, Vulture (including uploads) and Trust Utility; preserve intake/export boundaries and sandbox behavior. Utility replay retains stored tokens; intake verification reconstructs the original token.
 - [x] Recognize all recorded NFT mint fields, link real transactions and refresh asynchronous mint results. Confirmed direct-transfer mints persist their transaction; 97 existing mint-flag-only receipts are no longer labeled unminted.

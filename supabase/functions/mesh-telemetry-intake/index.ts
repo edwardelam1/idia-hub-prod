@@ -200,6 +200,7 @@ Deno.serve(async (req) => {
     let cjisIsolated = nodeCjis;
     const quarantine = async (reason: string, detail: unknown) => {
       console.warn(`[VULTURE_SANITIZE_QUARANTINE][Trace: ${traceId}] ${reason} — routing to quarantine.`);
+      // CUTOVER (docs/PQC_CUTOVER_NOTES.md, Phase 1): quarantined raw text needs sealing too.
       const { error: qErr } = await supabase.from("vulture_quarantine").insert({
         trace_id: traceId, node_id: nodeId, tenant_id: tenantId, raw_hash: rawHash, cjis_isolated: cjisIsolated,
         raw_payload: rawText.slice(0, 1_000_000), reason_code: reason,
@@ -260,6 +261,8 @@ Deno.serve(async (req) => {
 
     // ---- Commit ----
     console.log(`[VULTURE_DB_STAGING_START][Trace: ${traceId}] Writing to vulture_ledger with status 'staged_for_notarization'...`);
+    // CUTOVER (docs/PQC_CUTOVER_NOTES.md, Phase 1): seal `tagged` here with hybridEncapsulate().
+    // Today a DB trigger encrypts it with a Vault key held in the same database.
     const { data: ledgerRow, error: dbError } = await supabase.from("vulture_ledger").insert({
       trace_id: traceId, node_id: nodeId, tenant_id: tenantId, source: "mesh",
       business_id: access.businessId, billing_source: "company",
