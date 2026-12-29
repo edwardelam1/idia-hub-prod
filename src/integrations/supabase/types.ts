@@ -398,6 +398,181 @@ export type Database = {
           },
         ]
       }
+      alexa_connections: {
+        Row: {
+          access_token_expires_at: string | null
+          access_token_hash: string | null
+          alexa_api_endpoint: string | null
+          alexa_user_id_enc: string | null
+          alexa_user_id_hash: string | null
+          created_at: string
+          last_error: string | null
+          last_sync_requested_at: string | null
+          last_synced_at: string | null
+          platform_guid: string
+          refresh_token_hash: string | null
+          reminders_permission_granted: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_expires_at?: string | null
+          access_token_hash?: string | null
+          alexa_api_endpoint?: string | null
+          alexa_user_id_enc?: string | null
+          alexa_user_id_hash?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_requested_at?: string | null
+          last_synced_at?: string | null
+          platform_guid: string
+          refresh_token_hash?: string | null
+          reminders_permission_granted?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_expires_at?: string | null
+          access_token_hash?: string | null
+          alexa_api_endpoint?: string | null
+          alexa_user_id_enc?: string | null
+          alexa_user_id_hash?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_sync_requested_at?: string | null
+          last_synced_at?: string | null
+          platform_guid?: string
+          refresh_token_hash?: string | null
+          reminders_permission_granted?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_oauth_codes: {
+        Row: {
+          auth_code_hash: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          platform_guid: string
+          redirect_uri: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth_code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          platform_guid: string
+          redirect_uri: string
+          user_id: string
+        }
+        Update: {
+          auth_code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          platform_guid?: string
+          redirect_uri?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_oauth_states: {
+        Row: {
+          code_verifier: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          platform_guid: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_verifier: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          platform_guid: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          code_verifier?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          platform_guid?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      alexa_telemetry_events: {
+        Row: {
+          adherence_status: string | null
+          alert_token_hash: string | null
+          completion_delta_sec: number | null
+          context_tag: string | null
+          created_at: string
+          event_dedupe_hash: string
+          event_source: string
+          iana_timezone: string | null
+          id: string
+          metric_value: number | null
+          platform_guid: string
+          recorded_at: string
+          recurrence_freq: string | null
+          routine_category: string | null
+          telemetry_type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adherence_status?: string | null
+          alert_token_hash?: string | null
+          completion_delta_sec?: number | null
+          context_tag?: string | null
+          created_at?: string
+          event_dedupe_hash: string
+          event_source: string
+          iana_timezone?: string | null
+          id?: string
+          metric_value?: number | null
+          platform_guid: string
+          recorded_at: string
+          recurrence_freq?: string | null
+          routine_category?: string | null
+          telemetry_type?: string | null
+          user_id: string
+        }
+        Update: {
+          adherence_status?: string | null
+          alert_token_hash?: string | null
+          completion_delta_sec?: number | null
+          context_tag?: string | null
+          created_at?: string
+          event_dedupe_hash?: string
+          event_source?: string
+          iana_timezone?: string | null
+          id?: string
+          metric_value?: number | null
+          platform_guid?: string
+          recorded_at?: string
+          recurrence_freq?: string | null
+          routine_category?: string | null
+          telemetry_type?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       api_keys: {
         Row: {
           created_at: string | null
@@ -1054,6 +1229,95 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      browser_connections: {
+        Row: {
+          aca_hash: string
+          connected_at: string
+          created_at: string
+          grant_type: string
+          id: string
+          last_synced_at: string | null
+          platform_guid: string
+          provider_account_hash: string | null
+          revoked_at: string | null
+          source_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aca_hash: string
+          connected_at?: string
+          created_at?: string
+          grant_type: string
+          id?: string
+          last_synced_at?: string | null
+          platform_guid: string
+          provider_account_hash?: string | null
+          revoked_at?: string | null
+          source_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          aca_hash?: string
+          connected_at?: string
+          created_at?: string
+          grant_type?: string
+          id?: string
+          last_synced_at?: string | null
+          platform_guid?: string
+          provider_account_hash?: string | null
+          revoked_at?: string | null
+          source_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      browser_telemetry_snapshots: {
+        Row: {
+          aca_hash: string
+          created_at: string
+          events_count: number
+          id: string
+          payload: NonNullable<Json>
+          platform_guid: string
+          source_id: string
+          sync_session_id: string
+          synced_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aca_hash: string
+          created_at?: string
+          events_count?: number
+          id?: string
+          payload?: NonNullable<Json>
+          platform_guid: string
+          source_id: string
+          sync_session_id: string
+          synced_at?: string
+          user_id: string
+        }
+        Update: {
+          aca_hash?: string
+          created_at?: string
+          events_count?: number
+          id?: string
+          payload?: NonNullable<Json>
+          platform_guid?: string
+          source_id?: string
+          sync_session_id?: string
+          synced_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       bundle_generation_logs: {
         Row: {
@@ -9817,6 +10081,190 @@ export type Database = {
           },
         ]
       }
+      ring_connections: {
+        Row: {
+          access_token_enc: string | null
+          coarse_region: Json | null
+          created_at: string
+          device_count: number
+          last_error: string | null
+          last_synced_at: string | null
+          platform_guid: string
+          refresh_token_enc: string | null
+          ring_account_id_hash: string | null
+          scope: string | null
+          status: string
+          token_expires_at: string | null
+          token_refresh_started_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_enc?: string | null
+          coarse_region?: Json | null
+          created_at?: string
+          device_count?: number
+          last_error?: string | null
+          last_synced_at?: string | null
+          platform_guid: string
+          refresh_token_enc?: string | null
+          ring_account_id_hash?: string | null
+          scope?: string | null
+          status?: string
+          token_expires_at?: string | null
+          token_refresh_started_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_enc?: string | null
+          coarse_region?: Json | null
+          created_at?: string
+          device_count?: number
+          last_error?: string | null
+          last_synced_at?: string | null
+          platform_guid?: string
+          refresh_token_enc?: string | null
+          ring_account_id_hash?: string | null
+          scope?: string | null
+          status?: string
+          token_expires_at?: string | null
+          token_refresh_started_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ring_telemetry_events: {
+        Row: {
+          aca_hash_key: string
+          created_at: string
+          device_hash: string | null
+          event_dedupe_hash: string
+          event_source: string
+          event_sub_type: string | null
+          event_type: string
+          id: string
+          numeric_value: number | null
+          platform_guid: string
+          recorded_at: string
+          state_value: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aca_hash_key: string
+          created_at?: string
+          device_hash?: string | null
+          event_dedupe_hash: string
+          event_source: string
+          event_sub_type?: string | null
+          event_type: string
+          id?: string
+          numeric_value?: number | null
+          platform_guid: string
+          recorded_at: string
+          state_value?: string | null
+          user_id: string
+        }
+        Update: {
+          aca_hash_key?: string
+          created_at?: string
+          device_hash?: string | null
+          event_dedupe_hash?: string
+          event_source?: string
+          event_sub_type?: string | null
+          event_type?: string
+          id?: string
+          numeric_value?: number | null
+          platform_guid?: string
+          recorded_at?: string
+          state_value?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ring_unclaimed_tokens: {
+        Row: {
+          access_token_enc: string
+          created_at: string
+          expires_at: string
+          hardware_id: string
+          id: string
+          refresh_token_enc: string
+          ring_account_id_enc: string
+          ring_account_id_hash: string
+          scope: string | null
+          status: string
+          token_expires_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_enc: string
+          created_at?: string
+          expires_at: string
+          hardware_id: string
+          id?: string
+          refresh_token_enc: string
+          ring_account_id_enc: string
+          ring_account_id_hash: string
+          scope?: string | null
+          status?: string
+          token_expires_at: string
+        }
+        Update: {
+          access_token_enc?: string
+          created_at?: string
+          expires_at?: string
+          hardware_id?: string
+          id?: string
+          refresh_token_enc?: string
+          ring_account_id_enc?: string
+          ring_account_id_hash?: string
+          scope?: string | null
+          status?: string
+          token_expires_at?: string
+        }
+        Relationships: []
+      }
+      safari_telemetry_snapshots: {
+        Row: {
+          aca_hash: string
+          created_at: string
+          events_count: number
+          id: string
+          payload: NonNullable<Json>
+          platform_guid: string
+          sync_session_id: string
+          synced_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aca_hash: string
+          created_at?: string
+          events_count?: number
+          id?: string
+          payload: NonNullable<Json>
+          platform_guid: string
+          sync_session_id: string
+          synced_at: string
+          user_id: string
+        }
+        Update: {
+          aca_hash?: string
+          created_at?: string
+          events_count?: number
+          id?: string
+          payload?: NonNullable<Json>
+          platform_guid?: string
+          sync_session_id?: string
+          synced_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sales_analytics: {
         Row: {
           average_ticket: number | null
@@ -10420,6 +10868,28 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      source_reminder_presentations: {
+        Row: {
+          created_at: string
+          last_shown_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_shown_at: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_shown_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       staged_business_data: {
         Row: {
@@ -11705,6 +12175,92 @@ export type Database = {
           id?: string
           recorded_at?: string
           score?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      twitch_connections: {
+        Row: {
+          access_token_enc: string | null
+          created_at: string
+          last_error: string | null
+          last_synced_at: string | null
+          live_followed_streams: number | null
+          platform_guid: string
+          provider_account_hash: string | null
+          refresh_token_enc: string | null
+          scopes: string[]
+          status: string
+          token_expires_at: string | null
+          total_followed_channels: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_enc?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          live_followed_streams?: number | null
+          platform_guid: string
+          provider_account_hash?: string | null
+          refresh_token_enc?: string | null
+          scopes?: string[]
+          status?: string
+          token_expires_at?: string | null
+          total_followed_channels?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token_enc?: string | null
+          created_at?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          live_followed_streams?: number | null
+          platform_guid?: string
+          provider_account_hash?: string | null
+          refresh_token_enc?: string | null
+          scopes?: string[]
+          status?: string
+          token_expires_at?: string | null
+          total_followed_channels?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      twitch_telemetry_snapshots: {
+        Row: {
+          aca_hash: string
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          platform_guid: string
+          provider_account_hash: string | null
+          synced_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aca_hash: string
+          created_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          platform_guid: string
+          provider_account_hash?: string | null
+          synced_at: string
+          user_id: string
+        }
+        Update: {
+          aca_hash?: string
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          platform_guid?: string
+          provider_account_hash?: string | null
+          synced_at?: string
           user_id?: string
         }
         Relationships: []
@@ -14609,6 +15165,10 @@ export type Database = {
         Args: { p_recorded_at: string; p_step_count: number; p_user_id: string }
         Returns: boolean
       }
+      claim_source_in_app_reminder: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       commit_sovereign_handshake: {
         Args: { p_user_id: string; p_wallet_address: string }
         Returns: boolean
@@ -14616,6 +15176,10 @@ export type Database = {
       community_pool_ledger: {
         Args: { p_fiat_amount: number; p_pseudo_id: string }
         Returns: undefined
+      }
+      connect_source_reminder_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       create_pay_center: {
         Args: { _business_id: string; _code?: string; _name: string }
@@ -14877,6 +15441,24 @@ export type Database = {
         Returns: string
       }
       gl_seed_default_chart: { Args: { _business_id: string }; Returns: number }
+      governance_global_api_metrics_latency: {
+        Args: { p_endpoints: string[]; p_since: string }
+        Returns: {
+          endpoint: string
+          id: string
+          latency_ms: number
+          status_code: number
+          timestamp: string
+        }[]
+      }
+      governance_global_bundle_latency: {
+        Args: { p_since: string }
+        Returns: {
+          created_at: string
+          id: string
+          processing_duration: string
+        }[]
+      }
       governance_global_egress_latency: {
         Args: { p_since: string }
         Returns: {
@@ -14947,6 +15529,7 @@ export type Database = {
         Returns: string
       }
       has_business_access: { Args: { p_business_id: string }; Returns: boolean }
+      has_connected_data_source: { Args: { p_user: string }; Returns: boolean }
       has_hat: {
         Args: { _hat_type: string; _user_id: string }
         Returns: boolean
