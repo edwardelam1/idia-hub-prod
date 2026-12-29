@@ -7,7 +7,6 @@
 
 export const EDGE_MAP: Record<string, string> = {
   "/api/v1/synapse/controller": "synapse-controller",
-  "/api/v1/settlement/circular": "idia-circular-settlement",
   "/api/v1/billing/withdraw/crypto": "withdraw-to-crypto",
   "/api/v1/best-friend/chat": "best-friend-ai",
   "/api/v1/vault/query": "execute-vault-query",
@@ -27,9 +26,9 @@ export interface ToolRoute {
   local?: boolean;
 }
 
+// The payout service is deliberately absent: payouts start only from settlement_queue.
 export const TOOL_ROUTES: Record<string, ToolRoute> = {
   "synapse.controller.execute": { fn: "synapse-controller", premium: true },
-  "settlement.circular.post": { fn: "idia-circular-settlement", premium: true },
   "billing.withdraw.crypto": { fn: "withdraw-to-crypto", premium: true },
   "best_friend.chat": { fn: "best-friend-ai", premium: false },
   // ---- Sovereign Vault — Supabase-backed under user's RLS ----

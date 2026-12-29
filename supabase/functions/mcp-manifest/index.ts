@@ -9,6 +9,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { TOOL_ROUTES } from "../_shared/edge-map.ts";
 import { HANDSHAKE_CAPABILITIES } from "../_shared/mcp_edge_handshake_validator.ts";
 
 const corsHeaders = {
@@ -123,7 +124,7 @@ serve(async (req) => {
     }
     const rawTools: any[] = Array.isArray(manifestRow?.tools) ? (manifestRow!.tools as any[]) : [];
     const enabled = rawTools
-      .filter((t) => t && t.enabled !== false)
+      .filter((t) => t && t.enabled !== false && TOOL_ROUTES[t.name])
       .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
     console.log(`[mcp-manifest][${reqId}] END manifest-fetch enabled=${enabled.length}`);
 

@@ -20,6 +20,7 @@ import { liabilityHeaders } from "../_shared/liability-token.ts";
 import { serviceHandoffHeaders } from "../_shared/service-handoff.ts";
 import { TOOL_ROUTES } from "../_shared/edge-map.ts";
 import { sanitizeArgs } from "../_shared/mcp_sanitizer.ts";
+import { scopeToAccount } from "./account-scope.ts";
 import {
   extractTraceContext,
   injectTraceHeaders,
@@ -282,13 +283,18 @@ serve(async (req) => {
 
   // ---- sanitize args ----
   console.log(`[mcp-edge-relay][${reqId}] START ingress-sanitization`);
-  const { cleaned: cleanArgs, flags } = sanitizeArgs(rawArgs);
+  const { cleaned, flags } = sanitizeArgs(rawArgs);
   if (flags.length) {
     console.log(
       `[mcp-edge-relay][${reqId}] WARN ingress-sanitization scrubbed ${JSON.stringify(flags)}`,
     );
   }
   console.log(`[mcp-edge-relay][${reqId}] END ingress-sanitization`);
+  const cleanArgs = scopeToAccount(rawArgs, cleaned, userId);
+  if (!cleanArgs) {
+    console.warn(`[mcp-edge-relay][${reqId}] REJECT arguments name another account`);
+    return rpcResponse(id, null, { code: -32001, message: "user_id must be the account that owns this API key" });
+  }
 
   // ---- invoke downstream edge fn (service role) ----
   const startedAt = performance.now();
@@ -296,7 +302,7 @@ serve(async (req) => {
     console.log(`[mcp-edge-relay][${reqId}] START downstream-invoke fn=${targetFn}`);
     const downstream = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${targetFn}`, {
       method: "POST",
-      headers: { ...serviceHandoffHeaders((Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? ""), ...injectTraceHeaders(traceCtx) },
+      headers: { ...serviceHandoffHeaders((Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? ""), ...injectTraceHeaders(traceCtx), "x-idia-user-id": userId },
       body: JSON.stringify(cleanArgs),
     });
     const data = await downstream.json();

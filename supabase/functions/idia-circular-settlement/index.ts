@@ -11,6 +11,7 @@ import {
   publicActions,
   toHex,
 } from "https://esm.sh/viem@2.9.20";
+import { claimQueuedPayout, queueRowId } from "./claim.ts";
 
 // 🚨 BIGINT SERIALIZATION PATCH 🚨
 // Teaches JSON.stringify how to natively parse blockchain BigInt values into strings
@@ -1153,40 +1154,57 @@ async function executeSettlement(payoutData: any, runCorrelationId: string): Pro
 }
 
 // Fire-and-Forget HTTP handler.
-//   1. Validate payload synchronously.
+//   1. Claim the pending queue row and validate it (see claim.ts).
 //   2. Return 202 Accepted immediately (<100ms target).
 //   3. Hand the 30-second Planck-scale settlement to EdgeRuntime.waitUntil().
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  let payoutData: any;
-  try {
-    const rawBody = await req.json();
-    // Unwrap Postgres database-webhook envelope ({ type, table, record, ... });
-    // fall back to raw body for direct/manual invocations.
-    payoutData =
-      rawBody && typeof rawBody === "object" && rawBody.record && rawBody.record.payload
-        ? rawBody.record.payload
-        : rawBody;
-  } catch (_e) {
-    return new Response(JSON.stringify({ error: "Invalid JSON body.", failed_at: "VALIDATING_INPUTS" }), {
-      status: 400,
+  const reply = (status: number, error: string) =>
+    new Response(JSON.stringify({ error, failed_at: "VALIDATING_INPUTS" }), {
+      status,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
+
+  let rowId: string | null;
+  try {
+    rowId = queueRowId(await req.json());
+  } catch (_e) {
+    return reply(400, "Invalid JSON body.");
+  }
+  if (!rowId) {
+    console.warn("[REFUSED] payout request did not come from the settlement queue.");
+    return reply(403, "Not authorized.");
   }
 
-  const { total_fiat_amount, contributing_users } = payoutData ?? {};
-  if (!total_fiat_amount || total_fiat_amount <= 0) {
-    return new Response(JSON.stringify({ error: "Invalid total_fiat_amount.", failed_at: "VALIDATING_INPUTS" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  const db = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    (Deno.env.get("IDIA_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "",
+    { auth: { persistSession: false } },
+  );
+  let payoutData: any;
+  try {
+    payoutData = await claimQueuedPayout(db, rowId);
+  } catch (claimErr: any) {
+    console.error(`[ERROR: QueueClaim] row=${rowId} ${claimErr?.message ?? claimErr}`);
+    return reply(500, "Payout could not be claimed.");
   }
-  if (!contributing_users || !Array.isArray(contributing_users) || contributing_users.length === 0) {
-    return new Response(JSON.stringify({ error: "Missing contributing_users.", failed_at: "VALIDATING_INPUTS" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  if (!payoutData) {
+    console.warn("[REFUSED] no pending queue row matches this request.");
+    return reply(403, "Not authorized.");
+  }
+
+  const { total_fiat_amount, contributing_users } = payoutData;
+  const invalid = !(Number(total_fiat_amount) > 0)
+    ? "Invalid total_fiat_amount."
+    : !Array.isArray(contributing_users) || contributing_users.length === 0
+    ? "Missing contributing_users."
+    : null;
+  if (invalid) {
+    const { error: markErr } = await db.from("settlement_queue")
+      .update({ status: "failed", last_error: `VALIDATING_INPUTS: ${invalid}` }).eq("id", rowId);
+    if (markErr) console.error(`[ERROR: QueueClaim] could not mark row=${rowId} failed: ${markErr.message}`);
+    return reply(400, invalid);
   }
 
   const runCorrelationId = crypto.randomUUID();

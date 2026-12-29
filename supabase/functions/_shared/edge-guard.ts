@@ -37,7 +37,7 @@ export interface Caller {
 
 /**
  * Resolves who is calling. Returns null when the caller is not authorized at all.
- * - service: bearer equals the service-role key
+ * - service: bearer equals the service-role key (with x-idia-user-id: treated as that user)
  * - internal: x-internal-secret equals INTERNAL_WEBHOOK_SECRET
  * - privileged_user: signed-in user with super_admin or security_operator role
  * - user: any other signed-in user (only returned when allowPlainUsers is true)
@@ -54,6 +54,13 @@ export async function resolveCaller(
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
 
   if (serviceKey && token === serviceKey) {
+    // mcp-edge-relay names the API key's owner. The call then has only that user's authority.
+    const onBehalfOf = req.headers.get("x-idia-user-id");
+    if (onBehalfOf !== null) {
+      const allowed = !!opts.allowPlainUsers && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(onBehalfOf);
+      console.log(`[${scope}][AUTH][STEP_END] caller=relayed_user allowed=${allowed}`);
+      return allowed ? { kind: "user", userId: onBehalfOf } : null;
+    }
     console.log(`[${scope}][AUTH][STEP_END] caller=service`);
     return { kind: "service" };
   }

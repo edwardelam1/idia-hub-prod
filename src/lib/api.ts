@@ -8,7 +8,6 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export const EDGE_MAP: Record<string, string> = {
   "/api/v1/synapse/controller": "synapse-controller",
-  "/api/v1/settlement/circular": "idia-circular-settlement",
   "/api/v1/billing/withdraw/crypto": "withdraw-to-crypto",
   "/api/v1/best-friend/chat": "best-friend-ai",
 };

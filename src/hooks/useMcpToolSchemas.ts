@@ -73,18 +73,6 @@ const ENDPOINT_CONTRACTS: Record<
     },
     required: ["user_id", "client_id", "intent_type", "routing"],
   },
-  "/api/v1/settlement/circular": {
-    name: "settlement.circular.post",
-    description: "Post a circular settlement entry into the Hub append-only ledger.",
-    scope: "premium",
-    properties: {
-      user_id: { type: "string", description: "Authenticated IDIA KEY of the requester." },
-      amount: { type: "number", description: "Settlement amount denominated in Synapse Credits (CR)." },
-      reference_id: { type: "string", description: "Idempotency reference for the settlement entry." },
-      metadata: { type: "object", description: "Optional structured metadata for the ledger event." },
-    },
-    required: ["user_id", "amount", "reference_id"],
-  },
   "/api/v1/billing/withdraw/crypto": {
     name: "billing.withdraw.crypto",
     description: "Initiate a USDC withdrawal from the Hub custody account to a wallet address.",

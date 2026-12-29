@@ -66,3 +66,7 @@ verify_jwt = false
 
 [functions.protocol-api]
 verify_jwt = false
+
+# Called by the settlement_queue trigger. Authorized in code by claiming a pending queue row.
+[functions.idia-circular-settlement]
+verify_jwt = false
