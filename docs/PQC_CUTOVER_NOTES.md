@@ -1,6 +1,6 @@
 # Post-quantum cryptography: cutover notes
 
-Audience: the team moving the Hub from Supabase to AWS. Last checked 2026-12-29.
+Audience: the team moving the Hub from Supabase to AWS. Last checked 2026-12-30.
 
 ## Decisions
 
@@ -8,7 +8,7 @@ Audience: the team moving the Hub from Supabase to AWS. Last checked 2026-12-29.
 |---|---|
 | ML-KEM-1024 / X25519 secret key | Offline, air-gapped, split M-of-N. Never in Supabase, an environment variable, Vault, a table or CI. |
 | AWS KMS / CloudHSM / enclave | Deferred to the AWS migration. |
-| Build order | Step 0 and Phase 2 first (done), then Phase 1, then Phases 3 and 4. |
+| Build order | Step 0, Phase 2 and Phase 3 are done. Phase 1 is on hold: there is no cold storage yet and The Vulture is not in use. Phase 4 follows the AWS move. |
 | Suites | Always hybrid: classical and post-quantum together, never post-quantum alone. |
 
 **Still open:** the values of M and N, who the custodians are, and which hardware holds the shares.
@@ -19,16 +19,18 @@ Audience: the team moving the Hub from Supabase to AWS. Last checked 2026-12-29.
 |---|---|---|
 | 0 | Pinned library, versioned suites, HKDF-SHA512 combiner | Built and tested |
 | 2 | MCP handshake: `ed25519` and `ed25519+ml-dsa-65` | Deployed |
-| 1 | Vulture payload sealing | **Not built.** Vulture still uses `pgp_sym_encrypt` with a Vault key in the same database |
-| 3 | `X-IDIA-Signature-PQ` on webhooks and receipts | Not built |
+| 1 | Vulture payload sealing | **Not built, on hold.** Vulture still uses `pgp_sym_encrypt` with a Vault key in the same database |
+| 3 | `X-IDIA-Signature-PQ` on webhooks and receipts | Deployed |
 | 4 | KMS / HSM / enclave custody | Not built |
 
-Nothing stored today is post-quantum protected. Phase 2 covers handshake signatures only.
+Nothing stored today is post-quantum encrypted. Phases 2 and 3 cover signatures only.
 
 ## Code map
 
 - `supabase/functions/_shared/pqc-crypto.ts`: suites, envelope types, KEM, signatures.
 - `supabase/functions/_shared/mcp_edge_handshake_validator.ts`: negotiation, downgrade refusal, verification.
+- `supabase/functions/_shared/hybrid-signing.ts`: webhook and receipt signatures, published keys, reference verifier.
+- `supabase/functions/protocol-api/index.ts`: signs receipt responses; `GET /v1/signing-keys`.
 - `supabase/functions/mcp-edge-relay/index.ts`: `tools/challenge`, `initialize`, premium gate.
 - `supabase/functions/mcp-manifest/index.ts`: advertises suites under `handshake`.
 - `supabase/functions/import_map.json`: Deno pins. Keep the version equal to `package.json`.
@@ -41,6 +43,7 @@ Run the tests:
 ```sh
 deno test --allow-env --allow-net --import-map supabase/functions/import_map.json \
   supabase/functions/_shared/pqc-crypto_test.ts \
+  supabase/functions/_shared/hybrid-signing_test.ts \
   supabase/functions/_shared/mcp_edge_handshake_validator_test.ts
 ```
 
@@ -68,6 +71,27 @@ deno test --allow-env --allow-net --import-map supabase/functions/import_map.jso
 3. The signed `message` is `nonce:expiresAt:argsHash` (legacy) or `v2:<alg>:nonce:expiresAt:argsHash` (hybrid).
 4. The credential in `_meta["org.paymentauth/credential"]` adds `alg`, `key_version`,
    `ml_dsa_65_signature` and `ml_dsa_65_public_key` (base64) to the existing fields.
+
+**Webhook and receipt signature, `X-IDIA-Signature-PQ`**
+
+- Value: `t=<unix>,kv=<key version>,alg=ed25519+ml-dsa-65,ed25519=<base64>,ml-dsa-65=<base64>`, about 4.6 KB.
+- `message = "<purpose>.<t>.<raw body>"`, where purpose is `webhook` or `receipt`, signed as above.
+- Webhooks keep the original `X-IDIA-Signature` HMAC header, unchanged, with the same `t`.
+- Key derivation: HKDF-SHA512 over the `IDIA_SIGNING_SEED_V<n>` text, `salt = "IDIA-HYBRID-KEYGEN-V1"`,
+  `info = frame("ed25519" or "ml-dsa-65", key_version)`, 32 bytes for each algorithm's key generation seed.
+
+## Webhook and receipt signatures
+
+- **Signed:** every webhook, successful live Protocol API receipt responses (validate, receipts, ingest, verify),
+  and the Liability Shield transfer response. **Not signed:** sandbox answers, errors, and results relayed over MCP,
+  because the relay re-wraps the body.
+- The signature is not stored. Customers keep the header and exact body; a receipt fetched again is signed again.
+- **If the seed is missing, the header is left out** and an `[ERROR] HybridSigning` line is logged. The operation still completes.
+- **Rotation:** add `IDIA_SIGNING_SEED_V2`, append `2` to `KEY_VERSIONS`, redeploy the three functions. Keep V1 published
+  while customers may still verify old receipts. Replacing V1 in place makes existing signatures unverifiable.
+- **AWS:** a KMS ML-DSA key cannot be derived from this seed. Publish KMS keys as a new version and carry V1's public
+  keys over as constants, so the seed can be destroyed. Confirm KMS accepts the ML-DSA context string first.
+- Customers should store the public keys. Fetching them for every check trusts the TLS connection instead.
 
 ## Known limits of the handshake
 
@@ -121,6 +145,7 @@ Both Vulture tables were empty on 2026-12-29. If they still are at cutover, no o
 
 - Verifying and encapsulating use only public keys, so they are acceptable in edge functions.
 - Signing and decapsulating use secret keys: never in a browser, and not on shared hosts long term.
+  Phase 3 signs in edge functions until KMS. That seed can forge signatures but decrypts nothing.
 - Upgrades are deliberate. Change `package.json`, both lockfiles and the import map together, then run the tests.
 - `package-lock.json` needs `npm install --package-lock-only --legacy-peer-deps`. It had fallen behind
   `package.json` and was resynced with this work, which is why its diff is large. `bun.lock` is the one in daily use.
@@ -134,4 +159,8 @@ Both Vulture tables were empty on 2026-12-29. If they still are at cutover, no o
   new `key_version` and re-wrap data keys at the offline station. Payloads need no re-encryption.
 - Moving everything to KMS removes the protection that a cloud compromise cannot decrypt the archive.
   Consider KMS for operational data and offline M-of-N for the Vulture archive.
+- **Supabase API keys:** the legacy `anon` and `service_role` keys were disabled on 2026-06-03. Database jobs read the
+  current secret key with `get_service_role_key()`. Never paste a key into a trigger, function or schedule. Two places
+  still hold a disabled key, awaiting the owner's decision: `distribution.trigger_processor()` (13 test distributions
+  are pending and a working key may send them) and the `usdc-reconcile-5min` schedule (its source is in no project).
 - Move `MCP_HANDSHAKE_SECRET` to Secrets Manager. Challenges last 10 seconds, so rotating it is low risk.

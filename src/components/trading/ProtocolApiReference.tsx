@@ -234,6 +234,45 @@ const ROUTES: Route[] = [
   },
 ];
 
+// tests/pq-signature-example.test.ts runs this snippet against a real signature.
+export const PQ_VERIFY_EXAMPLE = `// npm install @noble/post-quantum@0.8.1
+import { createPublicKey, verify } from "node:crypto";
+import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+
+const text = (s) => Buffer.from(s, "utf8");
+const b64 = (s) => Buffer.from(s ?? "", "base64");
+const frame = (...parts) => Buffer.concat(parts.flatMap((p) => {
+  const size = Buffer.alloc(4);
+  size.writeUInt32BE(p.length);
+  return [size, p];
+}));
+
+// purpose: "webhook" or "receipt". keys: the "keys" array from GET /v1/signing-keys.
+// maxAgeSeconds: 300 for webhooks, Infinity for a receipt you stored.
+export function verifyIdiaPostQuantum(rawBody, header, purpose, keys, maxAgeSeconds = 300) {
+  const f = Object.fromEntries(header.split(",").map((p) => {
+    const at = p.indexOf("=");
+    return [p.slice(0, at), p.slice(at + 1)];
+  }));
+  const key = keys.find((k) => String(k.key_version) === f.kv);
+  if (!key || f.alg !== "ed25519+ml-dsa-65") return false;
+  if (!(Math.abs(Date.now() / 1000 - Number(f.t)) <= maxAgeSeconds)) return false;
+
+  const domain = text("IDIA-HYBRID-SIG-V1");
+  const signed = frame(domain, text(f.alg), text(f.kv), b64(key.ed25519), b64(key.ml_dsa_65),
+    text(purpose + "." + f.t + "." + rawBody));
+  const ed25519Key = createPublicKey({
+    format: "der", type: "spki",
+    key: Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), b64(key.ed25519)]),
+  });
+  try {
+    return verify(null, signed, ed25519Key, b64(f.ed25519)) &&
+      ml_dsa65.verify(b64(f["ml-dsa-65"]), signed, b64(key.ml_dsa_65), { context: domain });
+  } catch {
+    return false;
+  }
+}`;
+
 const PLATFORM_NOTES: { title: string; body: string; code?: string }[] = [
   {
     title: "Sandbox",
@@ -255,6 +294,11 @@ export function verifyIdiaSignature(rawBody: string, header: string, secret: str
   const expected = createHmac("sha256", secret).update(\`\${parts.t}.\${rawBody}\`).digest("hex");
   return timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1 ?? ""));
 }`,
+  },
+  {
+    title: "Post-quantum signatures",
+    body: "Webhooks and successful receipt responses also carry X-IDIA-Signature-PQ: a hybrid Ed25519 + ML-DSA-65 signature over the raw body. It is about 4.6 KB, so allow request headers of at least 8 KB. Fetch the public keys once from GET /v1/signing-keys (no API key needed) and store them with your configuration instead of fetching them for each check. Both signatures must pass; if you require this header, treat a missing one as a failure. Keep the header and the exact response body to prove a receipt later. Sandbox and error responses are not signed.",
+    code: PQ_VERIFY_EXAMPLE,
   },
   {
     title: "Verify Vulture proofs offline",
