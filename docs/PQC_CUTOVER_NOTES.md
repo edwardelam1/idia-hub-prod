@@ -160,7 +160,7 @@ Both Vulture tables were empty on 2026-12-29. If they still are at cutover, no o
 - Moving everything to KMS removes the protection that a cloud compromise cannot decrypt the archive.
   Consider KMS for operational data and offline M-of-N for the Vulture archive.
 - **Supabase API keys:** the legacy `anon` and `service_role` keys were disabled on 2026-06-03. Database jobs read the
-  current secret key with `get_service_role_key()`. Never paste a key into a trigger, function or schedule. Two places
-  still hold a disabled key, awaiting the owner's decision: `distribution.trigger_processor()` (13 test distributions
-  are pending and a working key may send them) and the `usdc-reconcile-5min` schedule (its source is in no project).
+  current secret key with `get_service_role_key()`. Never paste a key into a trigger, function or schedule. No database
+  object holds a key as text any more. Old migration files still contain the disabled keys. `ascension-risk-scan` and
+  `idia-distribution-processor` are deployed, but their source is in no project: recover it before moving to AWS.
 - Move `MCP_HANDSHAKE_SECRET` to Secrets Manager. Challenges last 10 seconds, so rotating it is low risk.

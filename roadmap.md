@@ -8,8 +8,9 @@
 - [x] Payouts start only from the Hub's queue at the recorded amount; repair tool restricted; outside tools limited to their own account.
 - [ ] Remove Life's older copy of the payout service — must be done in the Life project.
 - [x] Old admin keys removed from the committee scan and the unused function; app voice, feeds and inventory upload use the current public key.
-- [ ] Token distribution job — user approved sending the 13 pending test sends (1,903 tokens, 5 wallets): move the job to the current key, send, confirm each one on Base.
-- [ ] USDC check (every 5 minutes) — holds a switched-off key; user chose to remove it: delete the schedule.
+- [x] Token distribution job uses the current key; 10 approved test sends (1,900 IDIA) completed.
+- [ ] Test sends #38-40 were refused: amount and type look swapped (1 token, type 100) — waits on the user.
+- [x] Removed the failing 5-minute USDC check.
 
 ## Liability Token consistency and NFT provenance
 - [x] Share receipt-bound token generation and browser-readable headers across AI, Marketplace, API/MCP, Vulture (including uploads) and Trust Utility; preserve intake/export boundaries and sandbox behavior. Utility replay retains stored tokens; intake verification reconstructs the original token.
