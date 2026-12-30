@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getGatewayKey } from "@/lib/gateway-key";
 
 /**
  * Internal endpoint -> Edge Function name map.
@@ -69,7 +70,7 @@ export async function fetchApi<T = any>(endpoint: string, options: RequestInit =
     } = await supabase.auth.getSession();
     console.log(`[END: fetchApi:SESSION_RETRIEVAL] session_exists=${!!session}`);
 
-    const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const publishableKey = getGatewayKey();
     if (!publishableKey) {
       console.warn(`⚠️ [fetchApi:FETCH_FALLBACK] No publishable key found. Perimeter rejection imminent.`);
     }

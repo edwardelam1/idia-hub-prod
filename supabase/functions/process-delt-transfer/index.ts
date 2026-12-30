@@ -1,4 +1,5 @@
 import { liabilityHeaders, liabilityHash } from "../_shared/liability-token.ts";
+import { signReceiptResponse } from "../_shared/hybrid-signing.ts";
 import { companyCreditMetadata } from "../_shared/company-credit-source.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -272,7 +273,7 @@ serve(async (req) => {
     console.info(`[BEGIN: ${currentStep}] Packaging token issuance payload.`);
 
     // 7. Return full liability token object
-    return new Response(
+    return await signReceiptResponse(new Response(
       JSON.stringify({
         success: true,
         liability_token_hash: liabilityTokenHash,
@@ -289,7 +290,7 @@ serve(async (req) => {
       {
         headers: liabilityHeaders({ ...corsHeaders, "Content-Type": "application/json" }, { liability_token_hash: liabilityTokenHash }),
       },
-    );
+    ));
   } catch (error: any) {
     console.error(`🚨 [FATAL STALL: ${currentStep}]:`, error.message);
     return new Response(

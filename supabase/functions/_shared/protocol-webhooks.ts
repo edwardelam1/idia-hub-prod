@@ -1,7 +1,10 @@
 // Shared webhook signing + delivery for the IDIA Protocol API.
 // Signature format (matches thebigidia.com/hub/developers/webhooks):
 //   X-IDIA-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, `${t}.${rawBody}`)>
+//   X-IDIA-Signature-PQ: hybrid Ed25519 + ML-DSA-65 over the same time and body (hybrid-signing.ts)
 // Deliveries are idempotent per (webhook_id, event_key); failed sends retry up to 5 times.
+
+import { PQ_SIGNATURE_HEADER, pqSignature } from "./hybrid-signing.ts";
 
 export const WEBHOOK_EVENTS = ["receipt.anchored_l2", "wallet.credit_depleted", "telemetry.spatial_event"] as const;
 export type WebhookEvent = typeof WEBHOOK_EVENTS[number];
@@ -13,7 +16,6 @@ const enc = new TextEncoder();
 const toHex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export async function signPayload(secret: string, rawBody: string, unix: number) {
-  // CUTOVER (docs/PQC_CUTOVER_NOTES.md, Phase 3): add X-IDIA-Signature-PQ beside this header; keep v1 unchanged.
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(`${unix}.${rawBody}`));
   return `t=${unix},v1=${toHex(sig)}`;
@@ -32,11 +34,18 @@ export function buildEvent(type: string, data: unknown) {
 export async function sendSigned(url: string, secret: string, event: unknown, tag: string) {
   console.log(`[PHASE_START: ${tag}.WebhookSend] url=${url}`);
   const raw = JSON.stringify(event);
-  const sig = await signPayload(secret, raw, Math.floor(Date.now() / 1000));
+  const unix = Math.floor(Date.now() / 1000);
+  const sig = await signPayload(secret, raw, unix);
+  const pq = await pqSignature("webhook", raw, unix);
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-IDIA-Signature": sig, "User-Agent": "IDIA-Webhooks/1" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-IDIA-Signature": sig,
+        ...(pq ? { [PQ_SIGNATURE_HEADER]: pq } : {}),
+        "User-Agent": "IDIA-Webhooks/1",
+      },
       body: raw,
       signal: AbortSignal.timeout(10_000),
     });

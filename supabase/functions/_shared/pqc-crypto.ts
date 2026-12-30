@@ -24,6 +24,7 @@ export type SignatureAlg = typeof LEGACY_SIGNATURE_ALG | typeof HYBRID_SIGNATURE
 
 const KEM_DOMAIN = "IDIA-HYBRID-KEM-V1";
 const SIGNATURE_DOMAIN = "IDIA-HYBRID-SIG-V1";
+const KEYGEN_DOMAIN = "IDIA-HYBRID-KEYGEN-V1";
 const encoder = new TextEncoder();
 
 /** Fields every stored or transmitted crypto object carries, so suites can rotate. */
@@ -229,6 +230,35 @@ export function hybridSigningBytes(message: string, keyVersion: number, keys: Hy
 export async function verifyEd25519(signature: Uint8Array, message: Uint8Array, publicKey: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", new Uint8Array(publicKey), { name: "Ed25519" }, false, ["verify"]);
   return crypto.subtle.verify({ name: "Ed25519" }, key, new Uint8Array(signature), new Uint8Array(message));
+}
+
+/** Derives both signing key pairs from one high-entropy secret, separately per algorithm and version. */
+export function deriveHybridSigningKeys(
+  secret: string,
+  keyVersion: number,
+): Promise<{ publicKeys: HybridPublicKeys; secretKeys: HybridSecretKeys }> {
+  return step(`DeriveSigningKeys v${keyVersion}`, async () => {
+    requireKeyVersion(keyVersion);
+    const ikm = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, ["deriveBits"]);
+    const seedFor = async (alg: string) =>
+      new Uint8Array(await crypto.subtle.deriveBits({
+        name: "HKDF",
+        hash: "SHA-512",
+        salt: encoder.encode(KEYGEN_DOMAIN),
+        info: frame(alg, String(keyVersion)),
+      }, ikm, 256));
+    const ed25519Seed = await seedFor("ed25519");
+    const mlDsa = ml_dsa65.keygen(await seedFor("ml-dsa-65"));
+    // Web Crypto returns the public half of a raw Ed25519 secret only through JWK.
+    const key = await crypto.subtle.importKey("pkcs8", pkcs8(0x70, ed25519Seed), { name: "Ed25519" }, true, ["sign"]);
+    const { x } = await crypto.subtle.exportKey("jwk", key);
+    if (!x) throw new Error("Ed25519 public key unavailable");
+    const ed25519Public = fromBase64(`${x.replace(/-/g, "+").replace(/_/g, "/")}=`, 32, "Ed25519 public key");
+    return {
+      publicKeys: { ed25519: ed25519Public, ml_dsa_65: mlDsa.publicKey },
+      secretKeys: { ed25519: ed25519Seed, ml_dsa_65: mlDsa.secretKey },
+    };
+  });
 }
 
 /** Reference signer for server-side use and client implementers. Not for browsers. */

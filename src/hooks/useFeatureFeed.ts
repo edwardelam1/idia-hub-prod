@@ -1,4 +1,5 @@
 import { selectCreditSource } from "@/lib/credit-source";
+import { getGatewayKey } from "@/lib/gateway-key";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 export interface FeedPacket { id: number; created_at: string; payload: { schema_version: string; observed_at: string; metrics: Record<string, unknown>; provenance: Record<string, unknown> } }
@@ -14,7 +15,7 @@ export async function featureRequest(topic: string, action: "sessions" | "latest
     const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/protocol-api/v1/features/${action}?topic=${encodeURIComponent(topic)}`, {
       method: action === "sessions" ? "POST" : "GET",
       body: action === "sessions" ? JSON.stringify(source) : undefined,
-      headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${session.access_token}`, apikey: getGatewayKey(), "Content-Type": "application/json" },
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error?.message ?? "Feed request failed.");

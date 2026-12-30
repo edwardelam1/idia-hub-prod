@@ -7,6 +7,7 @@
 //   POST /v1/vulture/ingest                 (forwards to mesh-telemetry-intake — same sanitize/ledger path)
 //   GET  /v1/vulture/verify/{batch_id}      (offline-verifiable Merkle inclusion proof)
 //   GET  /v1/billing/balance                (live Synapse Credit balance + rate cards)
+//   GET  /v1/signing-keys                   (public, no key: verifies X-IDIA-Signature-PQ on webhooks and receipts)
 //   POST /v1/webhooks · GET /v1/webhooks · DELETE /v1/webhooks/{id} · POST /v1/webhooks/test
 // Every response carries X-RateLimit-* headers (fixed 60 s window per key); over-limit → 429.
 // X-IDIA-Environment: sandbox validates exactly like production but charges nothing and stores nothing.
@@ -17,6 +18,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { availableCredits, chargeServiceUsage, resolveServiceAccess, round4, usageCost } from "../_shared/service-provisioning.ts";
 import { merkleProof } from "../_shared/vulture-cjis.ts";
 import { WEBHOOK_EVENTS, buildEvent, emitEvent, newWebhookSecret, sendSigned } from "../_shared/protocol-webhooks.ts";
+import { publishedSigningKeys, signReceiptResponse } from "../_shared/hybrid-signing.ts";
 import { featureRoute } from "../_shared/feature-feeds.ts";
 import { RECEIPT_PAGE_MAX, decodeCursor, encodeCursor, keysetFilter, parseLimit } from "../_shared/receipt-cursor.ts";
 
@@ -557,6 +559,9 @@ async function handle(req: Request): Promise<Response> {
   const path = new URL(req.url).pathname.replace(/^.*?\/protocol-api/, "").replace(/\/+$/, "") || "/";
   console.log(`[PHASE_START: ${t}.Request] ${req.method} ${path}`);
   try {
+    if (req.method === "GET" && path === "/v1/signing-keys") {
+      return json(await publishedSigningKeys(), 200, { "Cache-Control": "public, max-age=300" });
+    }
     const key = presentedKey(req);
     const db = createClient(SUPABASE_URL, SERVICE_KEY);
     const isFeaturePath = ["/v1/features/sessions", "/v1/features/latest", "/v1/features/stream"].includes(path);
@@ -592,6 +597,8 @@ async function handle(req: Request): Promise<Response> {
       return withRl(res);
     }
     let m: RegExpMatchArray | null;
+    // Sandbox answers are not receipts, so they never carry a receipt signature.
+    const signReceipt = (res: Response) => isSandbox(req) ? res : signReceiptResponse(res);
     const route = async (): Promise<Response> => {
       if (isFeaturePath && featureOwner) {
         if ((path === "/v1/features/sessions" && req.method !== "POST") || (path !== "/v1/features/sessions" && req.method !== "GET")) return apiError(405, "method_not_allowed", "Use POST for sessions and GET for latest / stream.", t);
@@ -599,11 +606,11 @@ async function handle(req: Request): Promise<Response> {
       }
       if (req.method === "GET" && path === "/v1/auth/provision-status") return await provisionStatus(db, key, t);
       if (req.method === "GET" && path === "/v1/billing/balance") return await billingBalance(db, key, t);
-      if (req.method === "POST" && path === "/v1/utility/validate") return await utilityValidate(req, db, key, t);
-      if (req.method === "GET" && path === "/v1/utility/receipts") return await utilityReceiptList(req, db, key, t);
-      if (req.method === "GET" && (m = path.match(/^\/v1\/utility\/receipts\/([^/]+)$/))) return await utilityReceipt(db, key, m[1], t);
-      if (req.method === "POST" && path === "/v1/vulture/ingest") return await vultureIngest(req, db, key, t);
-      if (req.method === "GET" && (m = path.match(/^\/v1\/vulture\/verify\/([^/]+)$/))) return await vultureVerify(db, key, m[1], t);
+      if (req.method === "POST" && path === "/v1/utility/validate") return signReceipt(await utilityValidate(req, db, key, t));
+      if (req.method === "GET" && path === "/v1/utility/receipts") return signReceiptResponse(await utilityReceiptList(req, db, key, t));
+      if (req.method === "GET" && (m = path.match(/^\/v1\/utility\/receipts\/([^/]+)$/))) return signReceiptResponse(await utilityReceipt(db, key, m[1], t));
+      if (req.method === "POST" && path === "/v1/vulture/ingest") return signReceipt(await vultureIngest(req, db, key, t));
+      if (req.method === "GET" && (m = path.match(/^\/v1\/vulture\/verify\/([^/]+)$/))) return signReceiptResponse(await vultureVerify(db, key, m[1], t));
       if (req.method === "POST" && path === "/v1/webhooks") return await webhooksCreate(req, db, key, t);
       if (req.method === "GET" && path === "/v1/webhooks") return await webhooksList(db, key, t);
       if (req.method === "POST" && path === "/v1/webhooks/test") return await webhooksTest(req, db, key, t);

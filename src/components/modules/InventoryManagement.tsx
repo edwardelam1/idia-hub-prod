@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { getGatewayKey } from "@/lib/gateway-key";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
@@ -225,7 +226,7 @@ export const InventoryManagement = () => {
         {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            Authorization: `Bearer ${getGatewayKey()}`,
           },
           body: formData,
         }
