@@ -9,7 +9,7 @@
 - [ ] Remove Life's older copy of the payout service — must be done in the Life project.
 - [x] Old admin keys removed from the committee scan and the unused function; app voice, feeds and inventory upload use the current public key.
 - [x] Token distribution job uses the current key; 10 approved test sends (1,900 IDIA) completed.
-- [ ] Test sends #38-40 were refused: amount and type look swapped (1 token, type 100) — waits on the user.
+- [x] Test sends #38-40 were refused with swapped amount/type; corrected retries #41-43 each sent 100 IDIA and were confirmed on Base (300 IDIA total).
 - [x] Removed the failing 5-minute USDC check.
 
 ## Liability Token consistency and NFT provenance
